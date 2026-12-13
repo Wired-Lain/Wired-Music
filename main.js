@@ -1,0 +1,539 @@
+const { app, BrowserWindow, ipcMain, session, Menu, dialog, shell } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs');
+const {
+  BUILTIN_THEMES,
+  normalizeTheme,
+  generateThemeCSS,
+  loadThemeStore,
+  saveThemeStore,
+  getAllThemes,
+  getActiveTheme,
+} = require('./src/themes');
+const { getBrandingAndStudioCSS } = require('./src/studioStyles');
+const {
+  AD_BLOCK_CSS,
+  setupNetworkAdblock,
+  getMainWorldAdblockScript,
+} = require('./src/adblock');
+const {
+  DiscordRpcManager,
+  getMainWorldTrackBridgeScript,
+} = require('./src/discordRpc');
+const { AppUpdater, GITHUB_REPO_URL } = require('./src/updater');
+
+app.disableHardwareAcceleration();
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.wiredmusic.app');
+}
+
+let mainWindow;
+let themeStore;
+let rpcManager;
+let appUpdater;
+let baseCssKeys = [];
+let themeCssKeys = [];
+let cssQueue = Promise.resolve();
+let logoDataUrl = '';
+
+function loadLogoDataUrl() {
+  const pngPath = path.join(__dirname, 'assets', 'logo.png');
+  try {
+    if (fs.existsSync(pngPath)) {
+      const base64 = fs.readFileSync(pngPath).toString('base64');
+      return `data:image/png;base64,${base64}`;
+    }
+  } catch (err) {
+    console.error('Failed to read assets/logo.png:', err);
+  }
+  return '';
+}
+
+function getThemeStatePayload() {
+  const activeTheme = getActiveTheme(themeStore);
+  return {
+    activeThemeId: activeTheme.id,
+    activeTheme,
+    builtInThemes: BUILTIN_THEMES,
+    customThemes: themeStore.customThemes,
+  };
+}
+
+function enqueueCssTask(fn) {
+  cssQueue = cssQueue.then(fn, fn);
+  return cssQueue;
+}
+
+function applyBaseCSS() {
+  return enqueueCssTask(async () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    try {
+      const oldKeys = baseCssKeys.splice(0);
+      for (const key of oldKeys) {
+        await mainWindow.webContents.removeInsertedCSS(key).catch(() => {});
+      }
+      const newKey = await mainWindow.webContents.insertCSS(
+        `${AD_BLOCK_CSS}\n${getBrandingAndStudioCSS()}`
+      );
+      baseCssKeys.push(newKey);
+    } catch (err) {
+      console.error('Failed to inject base CSS:', err);
+    }
+  });
+}
+
+function applyThemeCSS(theme) {
+  return enqueueCssTask(async () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const normalized = normalizeTheme(theme);
+    const css = generateThemeCSS(normalized);
+    try {
+      const oldKeys = themeCssKeys.splice(0);
+      for (const key of oldKeys) {
+        await mainWindow.webContents.removeInsertedCSS(key).catch(() => {});
+      }
+      if (css && css.trim()) {
+        const newKey = await mainWindow.webContents.insertCSS(css);
+        themeCssKeys.push(newKey);
+      }
+      mainWindow.setBackgroundColor(normalized.colors.bg);
+    } catch (err) {
+      console.error('Failed to inject theme CSS:', err);
+    }
+  });
+}
+
+function broadcastThemeState() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send('themes:updated', getThemeStatePayload());
+}
+
+function rebuildAppMenu() {
+  const allThemes = getAllThemes(themeStore);
+  const active = getActiveTheme(themeStore);
+
+  const themeMenuItems = [
+    {
+      label: 'Open Theme Studio...',
+      accelerator: 'CmdOrCtrl+Shift+T',
+      click: () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('themes:toggle-studio');
+        }
+      },
+    },
+    { type: 'separator' },
+    ...allThemes.map((theme) => ({
+      label: theme.name,
+      type: 'radio',
+      checked: theme.id === active.id,
+      click: async () => {
+        themeStore.activeThemeId = theme.id;
+        themeStore = saveThemeStore(app.getPath('userData'), themeStore);
+        await applyThemeCSS(theme);
+        rebuildAppMenu();
+        broadcastThemeState();
+      },
+    })),
+  ];
+
+  const template = [
+    {
+      label: 'Wired Music',
+      submenu: [
+        {
+          label: 'Check for Updates...',
+          click: () => {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('themes:open-tab', 'updates');
+            }
+            if (appUpdater) {
+              appUpdater.checkForUpdates({ silent: false });
+            }
+          },
+        },
+        { type: 'separator' },
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { type: 'separator' },
+        { role: 'toggleDevTools' },
+        { type: 'separator' },
+        { role: 'quit' },
+      ],
+    },
+    {
+      label: 'Edit',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectAll' },
+      ],
+    },
+    {
+      label: 'View',
+      submenu: [
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+      ],
+    },
+    {
+      label: 'Themes',
+      submenu: themeMenuItems,
+    },
+  ];
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+function registerIpcHandlers() {
+  ipcMain.on('song-change', (_event, data) => {
+    if (rpcManager) {
+      rpcManager.updateTrack(data);
+    }
+  });
+
+  ipcMain.handle('rpc:get-status', () => (rpcManager ? rpcManager.getStatus() : null));
+
+  ipcMain.handle('rpc:update-config', async (_event, cfg) =>
+    rpcManager ? rpcManager.updateConfig(cfg) : null
+  );
+
+  ipcMain.handle('rpc:reconnect', async () =>
+    rpcManager ? rpcManager.reconnectNow() : null
+  );
+
+  ipcMain.handle('updater:get-status', () =>
+    appUpdater ? appUpdater.getStatus() : null
+  );
+
+  ipcMain.handle('updater:check', () =>
+    appUpdater ? appUpdater.checkForUpdates({ silent: false }) : null
+  );
+
+  ipcMain.handle('updater:download', () =>
+    appUpdater ? appUpdater.downloadUpdate() : null
+  );
+
+  ipcMain.handle('updater:install', () =>
+    appUpdater
+      ? appUpdater.installUpdate(() => setTimeout(() => app.quit(), 500))
+      : null
+  );
+
+  ipcMain.handle('updater:open-release', (_event, url) => {
+    const target =
+      typeof url === 'string' && url.startsWith('https://github.com/')
+        ? url
+        : `${GITHUB_REPO_URL}/releases`;
+    return shell.openExternal(target);
+  });
+
+  ipcMain.on('adblock:get-script', (event) => {
+    event.returnValue = getMainWorldAdblockScript();
+  });
+
+  ipcMain.on('rpc:get-bridge-script', (event) => {
+    event.returnValue = getMainWorldTrackBridgeScript();
+  });
+
+  ipcMain.handle('branding:get', () => ({
+    appName: 'Wired Music',
+    logoDataUrl,
+  }));
+
+  ipcMain.handle('themes:get-state', () => getThemeStatePayload());
+
+  ipcMain.handle('themes:select', async (_event, themeId) => {
+    const all = getAllThemes(themeStore);
+    const chosen = all.find((t) => t.id === themeId);
+    if (!chosen) return getThemeStatePayload();
+
+    themeStore.activeThemeId = chosen.id;
+    themeStore = saveThemeStore(app.getPath('userData'), themeStore);
+    await applyThemeCSS(chosen);
+    rebuildAppMenu();
+    return getThemeStatePayload();
+  });
+
+  ipcMain.handle('themes:preview', async (_event, draftTheme) => {
+    await applyThemeCSS(draftTheme);
+    return { ok: true };
+  });
+
+  ipcMain.handle('themes:save', async (_event, themeInput) => {
+    const normalized = normalizeTheme(themeInput, true);
+    const existingIdx = themeStore.customThemes.findIndex(
+      (t) => t.id === normalized.id
+    );
+
+    if (existingIdx >= 0) {
+      themeStore.customThemes[existingIdx] = normalized;
+    } else {
+      themeStore.customThemes.push(normalized);
+    }
+
+    themeStore.activeThemeId = normalized.id;
+    themeStore = saveThemeStore(app.getPath('userData'), themeStore);
+    await applyThemeCSS(normalized);
+    rebuildAppMenu();
+    return getThemeStatePayload();
+  });
+
+  ipcMain.handle('themes:delete', async (_event, themeId) => {
+    themeStore.customThemes = themeStore.customThemes.filter(
+      (t) => t.id !== themeId
+    );
+    if (themeStore.activeThemeId === themeId) {
+      themeStore.activeThemeId = 'wired-neon';
+    }
+    themeStore = saveThemeStore(app.getPath('userData'), themeStore);
+    await applyThemeCSS(getActiveTheme(themeStore));
+    rebuildAppMenu();
+    return getThemeStatePayload();
+  });
+
+  ipcMain.handle('themes:pick-wallpaper', async () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return { canceled: true };
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Choose Wallpaper Image',
+      properties: ['openFile'],
+      filters: [
+        { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] },
+      ],
+    });
+
+    if (result.canceled || !result.filePaths.length) {
+      return { canceled: true };
+    }
+
+    const filePath = result.filePaths[0];
+    const stats = fs.statSync(filePath);
+    if (stats.size > 12 * 1024 * 1024) {
+      return {
+        canceled: false,
+        error: 'Image is larger than 12 MB. Please choose a smaller file.',
+      };
+    }
+
+    const ext = path.extname(filePath).toLowerCase().replace('.', '');
+    const mimeMap = {
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      webp: 'image/webp',
+      gif: 'image/gif',
+    };
+    const mime = mimeMap[ext] || 'image/png';
+    const dataUrl = `data:${mime};base64,${fs.readFileSync(filePath).toString('base64')}`;
+    return { canceled: false, dataUrl };
+  });
+
+  ipcMain.handle('themes:import-file', async () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return { canceled: true };
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Import Theme (.json or .css)',
+      properties: ['openFile'],
+      filters: [
+        { name: 'Theme Files', extensions: ['json', 'css'] },
+        { name: 'Wired Music Theme (JSON)', extensions: ['json'] },
+        { name: 'Custom Stylesheet (CSS)', extensions: ['css'] },
+      ],
+    });
+
+    if (result.canceled || !result.filePaths.length) {
+      return { canceled: true };
+    }
+
+    const filePath = result.filePaths[0];
+    const ext = path.extname(filePath).toLowerCase();
+    const baseName = path.basename(filePath, ext).slice(0, 40) || 'Imported Theme';
+    const content = fs.readFileSync(filePath, 'utf8');
+
+    try {
+      let imported;
+      if (ext === '.css') {
+        const active = getActiveTheme(themeStore);
+        imported = normalizeTheme(
+          {
+            ...active,
+            id: `custom-${Date.now()}`,
+            name: baseName,
+            description: `Imported CSS from ${path.basename(filePath)}`,
+            customCss: content,
+          },
+          true
+        );
+      } else {
+        const parsed = JSON.parse(content);
+        imported = normalizeTheme(
+          {
+            ...parsed,
+            id: `custom-${Date.now()}`,
+            name: parsed.name || baseName,
+          },
+          true
+        );
+      }
+
+      themeStore.customThemes.push(imported);
+      themeStore.activeThemeId = imported.id;
+      themeStore = saveThemeStore(app.getPath('userData'), themeStore);
+      await applyThemeCSS(imported);
+      rebuildAppMenu();
+      return { canceled: false, theme: imported, state: getThemeStatePayload() };
+    } catch (err) {
+      return {
+        canceled: false,
+        error: `Could not import theme: ${err.message}`,
+      };
+    }
+  });
+
+  ipcMain.handle('themes:export-theme', async (_event, themeInput) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return { canceled: true };
+    const theme = normalizeTheme(themeInput, true);
+    const safeFileName =
+      theme.name.toLowerCase().replace(/[^a-z0-9-_]+/g, '-') || 'wired-theme';
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Export Wired Music Theme',
+      defaultPath: `${safeFileName}.json`,
+      filters: [{ name: 'Wired Music Theme (JSON)', extensions: ['json'] }],
+    });
+
+    if (result.canceled || !result.filePath) {
+      return { canceled: true };
+    }
+
+    const exportPayload = {
+      name: theme.name,
+      description: theme.description,
+      colors: theme.colors,
+      effects: theme.effects,
+      customCss: theme.customCss,
+    };
+
+    fs.writeFileSync(
+      result.filePath,
+      JSON.stringify(exportPayload, null, 2),
+      'utf8'
+    );
+    return { canceled: false, filePath: result.filePath };
+  });
+}
+
+async function createWindow() {
+  themeStore = loadThemeStore(app.getPath('userData'));
+  logoDataUrl = loadLogoDataUrl();
+  const initialTheme = getActiveTheme(themeStore);
+
+  // Using the exact partition from your working code
+  const ses = session.fromPartition('persist:youtube-music');
+  setupNetworkAdblock(ses);
+
+  mainWindow = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    title: 'Wired Music',
+    icon: path.join(__dirname, 'assets', 'icon.ico'),
+    autoHideMenuBar: true,
+    backgroundColor: initialTheme.colors.bg,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js'),
+      session: ses,
+    },
+  });
+
+  rebuildAppMenu();
+
+  mainWindow.on('page-title-updated', (event, title) => {
+    event.preventDefault();
+    const renamed = title
+      ? title.replace(/YouTube Music/gi, 'Wired Music')
+      : 'Wired Music';
+    mainWindow.setTitle(renamed);
+  });
+
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (
+      input.type === 'keyDown' &&
+      (input.control || input.meta) &&
+      input.shift &&
+      input.key.toLowerCase() === 't'
+    ) {
+      event.preventDefault();
+      mainWindow.webContents.send('themes:toggle-studio');
+    }
+  });
+
+  mainWindow.webContents.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace) {
+      baseCssKeys = [];
+      themeCssKeys = [];
+    }
+  });
+
+  mainWindow.webContents.on('dom-ready', async () => {
+    mainWindow.webContents.executeJavaScript(getMainWorldAdblockScript()).catch(() => {});
+    mainWindow.webContents.executeJavaScript(getMainWorldTrackBridgeScript()).catch(() => {});
+    await applyBaseCSS();
+    await applyThemeCSS(getActiveTheme(themeStore));
+  });
+
+  mainWindow.webContents.on('did-finish-load', async () => {
+    await applyBaseCSS();
+    await applyThemeCSS(getActiveTheme(themeStore));
+  });
+
+  mainWindow.loadURL('https://music.youtube.com');
+}
+
+app.whenReady().then(() => {
+  rpcManager = new DiscordRpcManager(app.getPath('userData'), {
+    onStatusChange: (status) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('rpc:status-updated', status);
+      }
+    },
+  });
+
+  appUpdater = new AppUpdater(app.getVersion(), {
+    onStatusChange: (status) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('updater:status-updated', status);
+      }
+    },
+  });
+
+  registerIpcHandlers();
+  createWindow();
+  rpcManager.start();
+
+  const startupUpdateTimer = setTimeout(() => {
+    if (appUpdater) appUpdater.checkForUpdates({ silent: true });
+  }, 6000);
+  if (typeof startupUpdateTimer.unref === 'function') startupUpdateTimer.unref();
+
+  const periodicUpdateTimer = setInterval(() => {
+    if (appUpdater) appUpdater.checkForUpdates({ silent: true });
+  }, 4 * 60 * 60 * 1000);
+  if (typeof periodicUpdateTimer.unref === 'function') periodicUpdateTimer.unref();
+});
+
+app.on('before-quit', () => {
+  if (rpcManager) {
+    rpcManager.destroy();
+  }
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

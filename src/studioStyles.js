@@ -1,0 +1,838 @@
+function getBrandingAndStudioCSS() {
+  return `
+    /* === Wired Music Branding (Replaces YouTube Music Logo Everywhere) === */
+    ytmusic-logo a.yt-simple-endpoint > :not(.wm-brand-logo),
+    ytmusic-nav-bar .left-content a.yt-simple-endpoint > :not(.wm-brand-logo),
+    ytmusic-logo picture,
+    ytmusic-logo img.logo,
+    ytmusic-nav-bar .left-content picture,
+    ytmusic-nav-bar .left-content img.logo {
+      display: none !important;
+    }
+
+    ytmusic-logo a.yt-simple-endpoint,
+    ytmusic-nav-bar .left-content a.yt-simple-endpoint {
+      display: inline-flex !important;
+      align-items: center !important;
+      text-decoration: none !important;
+      gap: 0 !important;
+    }
+
+    .wm-brand-logo {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 9px !important;
+      padding: 2px 4px !important;
+      user-select: none !important;
+      line-height: 1 !important;
+    }
+
+    .wm-brand-icon {
+      width: 28px !important;
+      height: 28px !important;
+      object-fit: contain !important;
+      display: block !important;
+      filter: drop-shadow(0 0 8px var(--wm-accent-glow, rgba(255, 71, 126, 0.45))) !important;
+      transition: transform 0.2s ease, filter 0.2s ease !important;
+    }
+
+    .wm-brand-logo:hover .wm-brand-icon {
+      transform: scale(1.07) rotate(-4deg) !important;
+      filter: drop-shadow(0 0 12px var(--wm-accent-glow-strong, rgba(255, 146, 72, 0.7))) !important;
+    }
+
+    .wm-brand-text {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif !important;
+      font-size: 17px !important;
+      font-weight: 700 !important;
+      letter-spacing: -0.02em !important;
+      background: linear-gradient(135deg, var(--wm-accent, #ff477e) 0%, var(--wm-accent-2, #ff9248) 100%) !important;
+      -webkit-background-clip: text !important;
+      background-clip: text !important;
+      color: transparent !important;
+      white-space: nowrap !important;
+    }
+
+    /* === Keep Fullscreen Video Captions Above Bottom Player Bar === */
+    :fullscreen .ytp-caption-window-container,
+    .ytp-fullscreen .ytp-caption-window-container,
+    ytmusic-app[is-fullscreen] .ytp-caption-window-container,
+    ytmusic-app-layout[player-fullscreened] .ytp-caption-window-container,
+    ytmusic-player-page[player-fullscreened] .ytp-caption-window-container,
+    ytmusic-player[player-ui-state="FULLSCREEN"] .ytp-caption-window-container {
+      top: 0 !important;
+      bottom: 96px !important;
+      height: calc(100% - 96px) !important;
+      max-height: calc(100% - 96px) !important;
+      box-sizing: border-box !important;
+      transition: height 0.2s ease, bottom 0.2s ease !important;
+    }
+
+    :fullscreen .caption-window.ytp-caption-window-bottom,
+    .ytp-fullscreen .caption-window.ytp-caption-window-bottom,
+    ytmusic-app[is-fullscreen] .caption-window.ytp-caption-window-bottom,
+    ytmusic-player-page[player-fullscreened] .caption-window.ytp-caption-window-bottom {
+      margin-bottom: 12px !important;
+    }
+
+    /* === Navbar Layout Guard (Prevents Wired Music Logo Overlapping Search Bar) === */
+    ytmusic-nav-bar .left-content {
+      width: auto !important;
+      min-width: max-content !important;
+      flex: 0 0 auto !important;
+      padding-right: 16px !important;
+    }
+
+    ytmusic-nav-bar:not([guide-collapsed]) .left-content {
+      min-width: 240px !important;
+    }
+
+    ytmusic-nav-bar .center-content {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+    }
+
+    @media (max-width: 640px) {
+      .wm-brand-text {
+        display: none !important;
+      }
+    }
+
+    /* === Navbar Theme Studio Trigger Button === */
+    .wm-theme-trigger-btn {
+      appearance: none !important;
+      -webkit-appearance: none !important;
+      color-scheme: dark !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      height: 34px !important;
+      padding: 0 13px !important;
+      margin-left: 10px !important;
+      margin-right: 10px !important;
+      border-radius: 999px !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      background-color: rgba(255, 255, 255, 0.08) !important;
+      background-image: none !important;
+      color: var(--wm-text, #f8f4ff) !important;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif !important;
+      font-size: 12.5px !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      transition: all 0.18s ease !important;
+      outline: none !important;
+      flex-shrink: 0 !important;
+    }
+
+    .wm-theme-trigger-btn:hover {
+      background-color: rgba(255, 71, 126, 0.22) !important;
+      border-color: var(--wm-accent, #ff477e) !important;
+      transform: translateY(-1px) !important;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+    }
+
+    .wm-theme-trigger-btn svg {
+      width: 15px !important;
+      height: 15px !important;
+      stroke: var(--wm-accent, #ff477e) !important;
+      fill: none !important;
+      flex-shrink: 0 !important;
+    }
+
+    @media (max-width: 780px) {
+      .wm-theme-trigger-btn span {
+        display: none !important;
+      }
+      .wm-theme-trigger-btn {
+        width: 34px !important;
+        padding: 0 !important;
+      }
+    }
+
+    /* === Theme Studio Modal (Isolated Dark Control Panel) === */
+    #wm-theme-root {
+      color-scheme: dark;
+      position: fixed;
+      inset: 0;
+      z-index: 2147483640;
+      pointer-events: none;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: #f3f1fa;
+      box-sizing: border-box;
+    }
+
+    #wm-theme-root button {
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    #wm-theme-root *,
+    #wm-theme-root *::before,
+    #wm-theme-root *::after {
+      box-sizing: border-box;
+    }
+
+    .wm-studio-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 3, 10, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      pointer-events: auto;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    .wm-studio-backdrop.wm-open {
+      opacity: 1;
+    }
+
+    .wm-studio-modal {
+      width: min(760px, 94vw);
+      max-height: 86vh;
+      background: #12101a;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 71, 126, 0.12);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(10px) scale(0.985);
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .wm-studio-backdrop.wm-open .wm-studio-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .wm-studio-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: linear-gradient(180deg, rgba(255, 71, 126, 0.08) 0%, transparent 100%);
+      gap: 12px;
+    }
+
+    .wm-studio-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wm-studio-title-wrap img {
+      width: 26px;
+      height: 26px;
+      object-fit: contain;
+    }
+
+    .wm-studio-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .wm-studio-subtitle {
+      font-size: 11.5px;
+      color: #9e96b8;
+      margin: 2px 0 0;
+    }
+
+    .wm-studio-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: #d6d0e8;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .wm-studio-close:hover {
+      background: rgba(255, 71, 126, 0.22);
+      color: #ffffff;
+    }
+
+    .wm-studio-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 8px;
+    }
+
+    .wm-tab-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .wm-tab-btn {
+      padding: 8px 14px 10px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: #9e96b8;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .wm-tab-btn:hover {
+      color: #ffffff;
+    }
+
+    .wm-tab-btn.wm-active {
+      color: #ffffff;
+      border-bottom-color: #ff477e;
+    }
+
+    .wm-header-actions {
+      display: flex;
+      gap: 8px;
+      padding-bottom: 8px;
+    }
+
+    .wm-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f3f1fa;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .wm-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .wm-btn-primary {
+      background: linear-gradient(135deg, #ff477e, #ff9248);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .wm-btn-primary:hover {
+      filter: brightness(1.08);
+      border-color: transparent;
+    }
+
+    .wm-btn-danger {
+      color: #ff7b93;
+      border-color: rgba(255, 71, 126, 0.28);
+      background: rgba(255, 71, 126, 0.08);
+    }
+
+    .wm-btn-danger:hover {
+      background: rgba(255, 71, 126, 0.22);
+      color: #ffffff;
+    }
+
+    .wm-btn-sm {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      border-radius: 7px;
+    }
+
+    .wm-studio-body {
+      padding: 18px 20px 20px;
+      overflow-y: auto;
+      flex: 1;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 71, 126, 0.45) #12101a;
+    }
+
+    /* Themes Grid */
+    .wm-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8f87a8;
+      margin: 0 0 10px;
+    }
+
+    .wm-section-label + .wm-theme-grid {
+      margin-bottom: 20px;
+    }
+
+    .wm-theme-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .wm-theme-card {
+      position: relative;
+      background: #1a1726;
+      border: 1.5px solid rgba(255, 255, 255, 0.08);
+      border-radius: 13px;
+      padding: 12px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .wm-theme-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .wm-theme-card.wm-selected {
+      border-color: #ff477e;
+      box-shadow: 0 0 0 1px rgba(255, 71, 126, 0.45), 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .wm-card-preview {
+      height: 54px;
+      border-radius: 9px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .wm-card-preview-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .wm-swatch-row {
+      display: flex;
+      gap: 5px;
+    }
+
+    .wm-swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .wm-active-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff477e, #ff9248);
+      color: #ffffff;
+    }
+
+    .wm-card-preview-bar {
+      height: 5px;
+      border-radius: 999px;
+      width: 72%;
+    }
+
+    .wm-card-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .wm-card-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .wm-card-desc {
+      font-size: 11.5px;
+      color: #9e96b8;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .wm-card-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    /* Editor Form */
+    .wm-editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .wm-editor-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .wm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .wm-field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #d6d0e8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .wm-input,
+    .wm-textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #1a1726;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .wm-input:focus,
+    .wm-textarea:focus {
+      border-color: #ff477e;
+    }
+
+    .wm-textarea {
+      min-height: 120px;
+      resize: vertical;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .wm-color-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .wm-color-item {
+      background: #1a1726;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .wm-color-item label {
+      font-size: 11.5px;
+      color: #b4accb;
+      font-weight: 600;
+    }
+
+    .wm-color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wm-color-picker {
+      width: 30px;
+      height: 26px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .wm-color-hex {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #12101a;
+      color: #f3f1fa;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .wm-toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .wm-toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #1a1726;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #e6e1f5;
+      cursor: pointer;
+    }
+
+    .wm-toggle-label input[type="checkbox"] {
+      accent-color: #ff477e;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .wm-wallpaper-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .wm-range {
+      width: 100%;
+      accent-color: #ff477e;
+      cursor: pointer;
+    }
+
+    .wm-studio-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: #0f0d16;
+      gap: 10px;
+    }
+
+    .wm-footer-hint {
+      font-size: 11.5px;
+      color: #8f87a8;
+    }
+
+    .wm-footer-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .wm-toast {
+      position: fixed;
+      bottom: 84px;
+      right: 22px;
+      background: #1c1829;
+      border: 1px solid rgba(255, 71, 126, 0.5);
+      color: #ffffff;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 2147483647;
+    }
+
+    .wm-toast.wm-show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* === Discord RPC Settings & Status Tab === */
+    .wm-rpc-card {
+      background: #1a1726;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 13px;
+      padding: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .wm-rpc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .wm-rpc-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .wm-rpc-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .wm-status-connected {
+      color: #34d399;
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .wm-status-error {
+      color: #ff7b93;
+      background: rgba(255, 71, 126, 0.14);
+      border-color: rgba(255, 71, 126, 0.35);
+    }
+
+    .wm-status-idle {
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.12);
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+
+    .wm-status-disabled {
+      color: #9e96b8;
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .wm-rpc-error-text {
+      font-size: 12px;
+      color: #ff99ab;
+      background: rgba(255, 71, 126, 0.09);
+      border: 1px solid rgba(255, 71, 126, 0.24);
+      border-radius: 9px;
+      padding: 8px 11px;
+    }
+
+    .wm-rpc-track-box {
+      background: #14111d;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .wm-rpc-track-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .wm-rpc-track-meta {
+      font-size: 12px;
+      color: #9e96b8;
+    }
+
+    /* === In-App Updater Pill & Tab === */
+    .wm-update-pill-btn {
+      appearance: none !important;
+      -webkit-appearance: none !important;
+      color-scheme: dark !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      height: 34px !important;
+      padding: 0 12px !important;
+      margin-left: 8px !important;
+      border-radius: 999px !important;
+      border: 1px solid rgba(255, 71, 126, 0.55) !important;
+      background: linear-gradient(135deg, rgba(255, 71, 126, 0.22), rgba(255, 146, 72, 0.22)) !important;
+      color: #ffffff !important;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease !important;
+      outline: none !important;
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .wm-update-pill-btn:hover {
+      transform: translateY(-1px) !important;
+      filter: brightness(1.12) !important;
+      box-shadow: 0 4px 14px rgba(255, 71, 126, 0.35) !important;
+    }
+
+    .wm-update-pill-dot {
+      width: 7px !important;
+      height: 7px !important;
+      border-radius: 999px !important;
+      background: var(--wm-accent, #ff477e) !important;
+      box-shadow: 0 0 8px var(--wm-accent, #ff477e) !important;
+      flex-shrink: 0 !important;
+    }
+
+    .wm-update-progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .wm-update-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff477e, #ff9248);
+      transition: width 0.15s ease;
+    }
+
+    .wm-update-notes {
+      background: #14111d;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #d6d0e8;
+      max-height: 160px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  `;
+}
+
+module.exports = { getBrandingAndStudioCSS };
