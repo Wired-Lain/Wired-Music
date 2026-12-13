@@ -359,6 +359,152 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     }
   }
 
+  let dismissedUpdateVersion = '';
+  let popupHiddenForDownload = false;
+
+  function getDismissedUpdateVersion() {
+    try {
+      return localStorage.getItem('wm_dismissed_update_version') || dismissedUpdateVersion;
+    } catch (_e) {
+      return dismissedUpdateVersion;
+    }
+  }
+
+  function dismissUpdateVersion(ver) {
+    dismissedUpdateVersion = ver || '';
+    try {
+      if (ver) {
+        localStorage.setItem('wm_dismissed_update_version', ver);
+      }
+    } catch (_e) {}
+    renderUpdatePopup();
+  }
+
+  function renderUpdatePopup() {
+    let root = document.getElementById('wm-update-popup-root');
+    const ver = updaterState && updaterState.latestVersion ? String(updaterState.latestVersion) : '';
+    const status = updaterState && updaterState.status ? updaterState.status : 'idle';
+
+    const shouldShowAvailable = status === 'available' && ver && getDismissedUpdateVersion() !== ver;
+    const shouldShowDownloading = status === 'downloading' && ver && !popupHiddenForDownload;
+    const shouldShowReady = status === 'ready' && ver && getDismissedUpdateVersion() !== ver;
+
+    if (studioOpen || !ver || (!shouldShowAvailable && !shouldShowDownloading && !shouldShowReady)) {
+      if (root) root.remove();
+      return;
+    }
+
+    if (!root) {
+      root = el('div', { id: 'wm-update-popup-root' });
+      document.documentElement.appendChild(root);
+    }
+    while (root.firstChild) {
+      root.removeChild(root.firstChild);
+    }
+
+    let titleText = 'New Update Available';
+    let msgText = `Wired Music v${ver} is out! Would you like to update now?`;
+    let progressNode = null;
+    let actionButtons = [];
+    let onDismiss = () => dismissUpdateVersion(ver);
+
+    if (shouldShowAvailable) {
+      actionButtons = [
+        el('button', {
+          type: 'button',
+          className: 'wm-update-popup-btn wm-update-popup-btn-primary',
+          textContent: 'Update Now',
+          onClick: () => {
+            popupHiddenForDownload = false;
+            ipcRenderer.invoke('updater:download').catch(() => {});
+          },
+        }),
+        el('button', {
+          type: 'button',
+          className: 'wm-update-popup-btn',
+          textContent: 'Not Now',
+          onClick: onDismiss,
+        }),
+      ];
+    } else if (shouldShowDownloading) {
+      const pct = Math.max(0, Math.min(100, Math.round(updaterState.progress || 0)));
+      titleText = 'Downloading Update';
+      msgText = `Downloading Wired Music v${ver}... ${pct}%`;
+      onDismiss = () => {
+        popupHiddenForDownload = true;
+        renderUpdatePopup();
+      };
+      progressNode = el('div', { className: 'wm-update-progress-track' }, [
+        el('div', {
+          className: 'wm-update-progress-fill',
+          style: { width: `${pct}%` },
+        }),
+      ]);
+      actionButtons = [
+        el('button', {
+          type: 'button',
+          className: 'wm-update-popup-btn wm-update-popup-btn-primary',
+          textContent: 'Downloading...',
+          disabled: true,
+        }),
+        el('button', {
+          type: 'button',
+          className: 'wm-update-popup-btn',
+          textContent: 'Hide',
+          onClick: onDismiss,
+        }),
+      ];
+    } else if (shouldShowReady) {
+      titleText = 'Update Ready';
+      msgText = `Wired Music v${ver} is ready. Restart now to install?`;
+      actionButtons = [
+        el('button', {
+          type: 'button',
+          className: 'wm-update-popup-btn wm-update-popup-btn-primary',
+          textContent: 'Restart & Install',
+          onClick: () => {
+            ipcRenderer.invoke('updater:install').catch(() => {});
+          },
+        }),
+        el('button', {
+          type: 'button',
+          className: 'wm-update-popup-btn',
+          textContent: 'Later',
+          onClick: onDismiss,
+        }),
+      ];
+    }
+
+    const card = el('div', { className: 'wm-update-popup', role: 'dialog', 'aria-label': titleText }, [
+      el('div', { className: 'wm-update-popup-header' }, [
+        el('div', { className: 'wm-update-popup-title-wrap' }, [
+          branding.logoDataUrl
+            ? el('img', {
+                className: 'wm-update-popup-logo',
+                src: branding.logoDataUrl,
+                alt: 'Wired Music',
+              })
+            : null,
+          el('span', { className: 'wm-update-popup-title', textContent: titleText }),
+          el('span', { className: 'wm-update-popup-version', textContent: `v${ver}` }),
+        ]),
+        el('button', {
+          type: 'button',
+          className: 'wm-update-popup-close',
+          textContent: '×',
+          title: 'Dismiss',
+          'aria-label': 'Dismiss update notification',
+          onClick: onDismiss,
+        }),
+      ]),
+      el('p', { className: 'wm-update-popup-msg', textContent: msgText }),
+      progressNode,
+      el('div', { className: 'wm-update-popup-actions' }, actionButtons),
+    ]);
+
+    root.appendChild(card);
+  }
+
   let settingsMenuOpen = false;
 
   function closeSettingsMenu() {
@@ -1506,6 +1652,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     }
     rpcDraftClientId = null;
     studioOpen = true;
+    renderUpdatePopup();
     renderStudio();
   }
 
@@ -1519,6 +1666,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     rpcDraftClientId = null;
     activeTab = 'browse';
     renderStudio();
+    renderUpdatePopup();
   }
 
   function toggleStudio() {
@@ -1543,8 +1691,13 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
 
   ipcRenderer.on('updater:status-updated', (_event, nextUpdater) => {
     if (!nextUpdater) return;
+    const prevStatus = updaterState && updaterState.status;
     updaterState = nextUpdater;
+    if (prevStatus !== 'ready' && nextUpdater.status === 'ready') {
+      popupHiddenForDownload = false;
+    }
     syncUpdatePill();
+    renderUpdatePopup();
     if (settingsMenuOpen) renderSettingsMenu();
     if (studioOpen && activeTab === 'updates') {
       renderStudio();
@@ -1899,6 +2052,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       injectWiredLogo();
       injectThemeTriggerButton();
       attachAdWatchers();
+      renderUpdatePopup();
     };
 
     syncDom();

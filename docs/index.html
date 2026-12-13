@@ -136,7 +136,7 @@
     <img class="banner" src="branding/logo-banner.png" alt="Wired Music" />
     <h1 id="heading">Opening Wired Music...</h1>
     <p id="subtitle">
-      If the Wired Music desktop app did not launch automatically, click <strong>Open Wired Music</strong> below or download the Windows installer.
+      You can safely close this tab once Wired Music opens. If it didn't launch automatically, click <strong>Open Wired Music</strong> below or download the Windows installer.
     </p>
     <div class="actions">
       <a id="open-btn" class="btn btn-primary" href="wiredmusic://open">Open Wired Music</a>
@@ -155,9 +155,9 @@
   <script>
     (() => {
       const params = new URLSearchParams(window.location.search);
-      const rawId = (params.get('v') || '').trim();
+      const rawId = (params.get('v') || '').trim().replace(/\/+$/, '');
       const validId = /^[a-zA-Z0-9_-]{11}$/.test(rawId) ? rawId : '';
-      const deepLink = validId ? 'wiredmusic://watch?v=' + validId : 'wiredmusic://open';
+      const deepLink = validId ? 'wiredmusic://watch/?v=' + validId : 'wiredmusic://open';
 
       const openBtn = document.getElementById('open-btn');
       const heading = document.getElementById('heading');
@@ -170,7 +170,7 @@
 
       setTimeout(() => {
         window.location.href = deepLink;
-      }, 150);
+      }, 30);
     })();
   </script>
 </body>

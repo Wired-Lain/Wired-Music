@@ -953,6 +953,159 @@ function getBrandingAndStudioCSS() {
     .wm-dot-error {
       background: #ff7b93;
     }
+
+    /* === Top-Right Corner Update Popup === */
+    #wm-update-popup-root {
+      color-scheme: dark;
+      position: fixed;
+      top: 72px;
+      right: 18px;
+      width: 336px;
+      max-width: calc(100vw - 32px);
+      z-index: 2147483644;
+      pointer-events: none;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: #f3f1fa;
+      box-sizing: border-box;
+    }
+
+    #wm-update-popup-root *,
+    #wm-update-popup-root *::before,
+    #wm-update-popup-root *::after {
+      box-sizing: border-box;
+    }
+
+    .wm-update-popup {
+      width: 100%;
+      background: #171422;
+      border: 1px solid var(--wm-accent-glow, rgba(255, 71, 126, 0.45));
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .wm-update-popup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .wm-update-popup-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .wm-update-popup-logo {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .wm-update-popup-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wm-update-popup-version {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--wm-accent, #ff477e), var(--wm-accent-2, #ff9248));
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .wm-update-popup-close {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      color: #b7afc9;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .wm-update-popup-close:hover {
+      background: rgba(255, 71, 126, 0.22);
+      color: #ffffff;
+    }
+
+    .wm-update-popup-msg {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #d6d0e8;
+    }
+
+    .wm-update-popup-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #wm-update-popup-root .wm-update-popup-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      flex: 1;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f3f1fa;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, filter 0.15s ease, transform 0.12s ease;
+    }
+
+    #wm-update-popup-root .wm-update-popup-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-1px);
+    }
+
+    #wm-update-popup-root .wm-update-popup-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    #wm-update-popup-root .wm-update-popup-btn-primary {
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--wm-accent, #ff477e), var(--wm-accent-2, #ff9248));
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(255, 71, 126, 0.3);
+    }
+
+    #wm-update-popup-root .wm-update-popup-btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--wm-accent, #ff477e), var(--wm-accent-2, #ff9248));
+      filter: brightness(1.08);
+    }
   `;
 }
 

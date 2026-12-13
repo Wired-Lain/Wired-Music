@@ -23,6 +23,7 @@ const {
 const { AppUpdater, GITHUB_REPO_URL } = require('./src/updater');
 
 app.disableHardwareAcceleration();
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.wiredmusic.app');
 }
@@ -35,25 +36,33 @@ let baseCssKeys = [];
 let themeCssKeys = [];
 let cssQueue = Promise.resolve();
 let logoDataUrl = '';
-let pendingDeepLinkUrl = null;
+let pendingDeepLink = null;
+let pendingAutoplayVideoId = null;
 
 const VIDEO_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
 
 function parseWiredMusicProtocolUrl(rawArg) {
   if (typeof rawArg !== 'string') return null;
-  const trimmed = rawArg.trim();
-  if (!/^wiredmusic:\/\//i.test(trimmed)) return null;
+  const cleaned = rawArg.trim().replace(/^["']+|["']+$/g, '');
+  if (!/^wiredmusic:\/\//i.test(cleaned)) return null;
   try {
-    const parsed = new URL(trimmed);
-    const paramId = (parsed.searchParams.get('v') || '').trim();
+    const parsed = new URL(cleaned);
+    const paramId = (parsed.searchParams.get('v') || '').trim().replace(/\/+$/, '');
     if (VIDEO_ID_REGEX.test(paramId)) {
-      return `https://music.youtube.com/watch?v=${paramId}`;
+      return { url: `https://music.youtube.com/watch?v=${paramId}`, videoId: paramId };
     }
-    const pathMatch = parsed.pathname.match(/\/([a-zA-Z0-9_-]{11})(?:\/|$)/);
-    if (pathMatch && VIDEO_ID_REGEX.test(pathMatch[1])) {
-      return `https://music.youtube.com/watch?v=${pathMatch[1]}`;
+    const pathSegments = parsed.pathname.split('/').filter(Boolean);
+    for (const seg of pathSegments) {
+      const candidate = seg.trim().replace(/\/+$/, '');
+      if (VIDEO_ID_REGEX.test(candidate)) {
+        return { url: `https://music.youtube.com/watch?v=${candidate}`, videoId: candidate };
+      }
     }
-    return 'https://music.youtube.com';
+    const hostCandidate = (parsed.hostname || '').trim().replace(/\/+$/, '');
+    if (VIDEO_ID_REGEX.test(hostCandidate)) {
+      return { url: `https://music.youtube.com/watch?v=${hostCandidate}`, videoId: hostCandidate };
+    }
+    return { url: 'https://music.youtube.com', videoId: '' };
   } catch (_err) {
     return null;
   }
@@ -68,7 +77,108 @@ function extractDeepLinkFromArgv(argv) {
   return null;
 }
 
-pendingDeepLinkUrl = extractDeepLinkFromArgv(process.argv);
+pendingDeepLink = extractDeepLinkFromArgv(process.argv);
+
+function kickstartDeepLinkPlayback(videoId) {
+  if (!mainWindow || mainWindow.isDestroyed() || !VIDEO_ID_REGEX.test(videoId || '')) {
+    return;
+  }
+  const safeId = JSON.stringify(videoId);
+  mainWindow.webContents
+    .executeJavaScript(
+      `(() => {
+        const targetId = ${safeId};
+        if (window.__wmAutoplayTimer) {
+          clearInterval(window.__wmAutoplayTimer);
+          window.__wmAutoplayTimer = null;
+        }
+        let ticks = 0;
+        let didLoadVideoById = false;
+        let didClickPlay = false;
+
+        const attempt = () => {
+          ticks += 1;
+          const player =
+            document.getElementById('movie_player') ||
+            document.querySelector('.html5-video-player');
+          const video = document.querySelector('video');
+          const vd =
+            player && typeof player.getVideoData === 'function'
+              ? player.getVideoData()
+              : null;
+
+          if (
+            player &&
+            vd &&
+            vd.video_id &&
+            vd.video_id !== targetId &&
+            !didLoadVideoById &&
+            typeof player.loadVideoById === 'function'
+          ) {
+            didLoadVideoById = true;
+            try {
+              player.loadVideoById(targetId);
+            } catch (_e) {}
+          }
+
+          const playerState =
+            player && typeof player.getPlayerState === 'function'
+              ? player.getPlayerState()
+              : null;
+
+          if (
+            video &&
+            !video.paused &&
+            video.currentTime > 0.1 &&
+            (playerState === null || playerState === 1)
+          ) {
+            clearInterval(window.__wmAutoplayTimer);
+            window.__wmAutoplayTimer = null;
+            return;
+          }
+
+          if (player && typeof player.playVideo === 'function') {
+            try {
+              player.playVideo();
+            } catch (_e) {}
+          }
+          if (video && typeof video.play === 'function') {
+            try {
+              video.play().catch(() => {});
+            } catch (_e) {}
+          }
+
+          if (
+            ticks >= 5 &&
+            !didClickPlay &&
+            (!video || video.paused || playerState === 2 || playerState === 5 || playerState === -1)
+          ) {
+            const btn = document.querySelector('ytmusic-player-bar #play-pause-button');
+            if (btn) {
+              const label = (
+                btn.getAttribute('aria-label') ||
+                btn.getAttribute('title') ||
+                ''
+              ).toLowerCase();
+              if (label.includes('play') && !label.includes('pause')) {
+                didClickPlay = true;
+                btn.click();
+              }
+            }
+          }
+
+          if (ticks >= 34) {
+            clearInterval(window.__wmAutoplayTimer);
+            window.__wmAutoplayTimer = null;
+          }
+        };
+
+        attempt();
+        window.__wmAutoplayTimer = setInterval(attempt, 300);
+      })();`
+    )
+    .catch(() => {});
+}
 
 function loadLogoDataUrl() {
   const pngPath = path.join(__dirname, 'assets', 'logo.png');
@@ -525,10 +635,25 @@ async function createWindow() {
   mainWindow.webContents.on('did-finish-load', async () => {
     await applyBaseCSS();
     await applyThemeCSS(getActiveTheme(themeStore));
+    if (pendingAutoplayVideoId) {
+      const currentUrl = mainWindow.webContents.getURL() || '';
+      if (
+        currentUrl.includes(`watch?v=${pendingAutoplayVideoId}`) ||
+        currentUrl.includes('music.youtube.com')
+      ) {
+        const targetId = pendingAutoplayVideoId;
+        pendingAutoplayVideoId = null;
+        kickstartDeepLinkPlayback(targetId);
+      }
+    }
   });
 
-  const startUrl = pendingDeepLinkUrl || 'https://music.youtube.com';
-  pendingDeepLinkUrl = null;
+  const initialDeepLink = pendingDeepLink;
+  pendingDeepLink = null;
+  if (initialDeepLink && initialDeepLink.videoId) {
+    pendingAutoplayVideoId = initialDeepLink.videoId;
+  }
+  const startUrl = (initialDeepLink && initialDeepLink.url) || 'https://music.youtube.com';
   mainWindow.loadURL(startUrl);
 }
 
@@ -538,19 +663,22 @@ if (!gotTheLock) {
   app.quit();
 } else {
   app.on('second-instance', (_event, commandLine) => {
-    const targetUrl = extractDeepLinkFromArgv(commandLine);
+    const deepLink = extractDeepLinkFromArgv(commandLine);
     if (mainWindow && !mainWindow.isDestroyed()) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.show();
       mainWindow.focus();
-      if (targetUrl) {
+      if (deepLink && deepLink.videoId) {
+        pendingAutoplayVideoId = deepLink.videoId;
+        mainWindow.loadURL(deepLink.url);
+      } else if (deepLink) {
         const currentUrl = mainWindow.webContents.getURL();
-        if (targetUrl !== 'https://music.youtube.com' || !currentUrl) {
-          mainWindow.loadURL(targetUrl);
+        if (!currentUrl) {
+          mainWindow.loadURL(deepLink.url);
         }
       }
-    } else if (targetUrl) {
-      pendingDeepLinkUrl = targetUrl;
+    } else if (deepLink) {
+      pendingDeepLink = deepLink;
     }
   });
 
