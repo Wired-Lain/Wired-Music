@@ -306,6 +306,13 @@ function generateThemeCSS(themeInput) {
     return `
       :root,
       html,
+      body,
+      * {
+        scrollbar-color: rgba(255, 255, 255, 0.3) transparent !important;
+        scrollbar-width: thin !important;
+      }
+      :root,
+      html,
       body {
         --wm-accent: ${theme.colors.accent};
         --wm-accent-2: ${theme.colors.accentSecondary};
@@ -313,27 +320,27 @@ function generateThemeCSS(themeInput) {
         --wm-accent-glow-strong: ${hexToRgba(theme.colors.accentSecondary, 0.72)};
         --wm-text: ${theme.colors.text};
         color-scheme: dark;
-        scrollbar-color: rgba(255, 255, 255, 0.25) #030303;
-        scrollbar-width: thin;
       }
       ytmusic-chip-cloud-renderer #chips {
         padding-bottom: 6px !important;
-        scrollbar-width: thin !important;
-        scrollbar-color: rgba(255, 255, 255, 0.28) transparent !important;
       }
-      ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar {
-        display: block !important;
+      ytmusic-carousel #items,
+      #items.ytmusic-carousel {
+        padding-bottom: 8px !important;
+      }
+      ::-webkit-scrollbar {
+        width: 8px !important;
         height: 6px !important;
       }
-      ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-track {
+      ::-webkit-scrollbar-track {
         background: transparent !important;
       }
-      ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.28) !important;
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.3) !important;
         border-radius: 999px !important;
         border: none !important;
       }
-      ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-thumb:hover {
+      ::-webkit-scrollbar-thumb:hover {
         background: rgba(255, 255, 255, 0.5) !important;
       }
     `;
@@ -539,26 +546,13 @@ function generateThemeCSS(themeInput) {
       ) !important;
     }
 
-    /* Sleek thin horizontal scrollbar on mood & queue chip bars */
+    /* Sleek thin horizontal scrollbars on mood, queue chip bars & carousels */
     ytmusic-chip-cloud-renderer #chips {
       padding-bottom: 6px !important;
-      scrollbar-width: thin !important;
-      scrollbar-color: ${hexToRgba(c.accent, 0.45)} transparent !important;
     }
-    ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar {
-      display: block !important;
-      height: 6px !important;
-    }
-    ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-track {
-      background: transparent !important;
-    }
-    ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-thumb {
-      background: ${hexToRgba(c.accent, 0.45)} !important;
-      border-radius: 999px !important;
-      border: none !important;
-    }
-    ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-thumb:hover {
-      background: ${hexToRgba(c.accent, 0.72)} !important;
+    ytmusic-carousel #items,
+    #items.ytmusic-carousel {
+      padding-bottom: 8px !important;
     }
 
     /* Top Nav Bar */
@@ -803,21 +797,34 @@ function generateThemeCSS(themeInput) {
       color: ${c.accent} !important;
     }
 
-    /* Custom Scrollbars */
+    /* Custom Scrollbars (Global Vertical + Horizontal Carousels & Chips) */
+    *,
+    ytmusic-carousel,
+    ytmusic-carousel #items,
+    #items.ytmusic-carousel,
+    ytmusic-chip-cloud-renderer #chips,
+    ytmusic-player-page #contents,
+    ytmusic-tab-renderer,
+    ytmusic-guide-renderer #sections {
+      scrollbar-width: thin !important;
+      scrollbar-color: ${hexToRgba(c.accent, 0.5)} transparent !important;
+    }
+
     ::-webkit-scrollbar {
-      width: 9px !important;
-      height: 9px !important;
+      display: block !important;
+      width: 8px !important;
+      height: 6px !important;
     }
     ::-webkit-scrollbar-track {
-      background: ${c.bg} !important;
+      background: transparent !important;
     }
     ::-webkit-scrollbar-thumb {
-      background: ${hexToRgba(c.accent, 0.35)} !important;
+      background: ${hexToRgba(c.accent, 0.5)} !important;
       border-radius: 999px !important;
-      border: 2px solid ${c.bg} !important;
+      border: none !important;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: ${hexToRgba(c.accent, 0.65)} !important;
+      background: ${hexToRgba(c.accent, 0.78)} !important;
     }
 
     ${wallpaperCSS}

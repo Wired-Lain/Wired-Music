@@ -114,7 +114,7 @@ function rebuildAppMenu() {
 
   const themeMenuItems = [
     {
-      label: 'Open Theme Studio...',
+      label: 'Open Wired Music Settings...',
       accelerator: 'CmdOrCtrl+Shift+T',
       click: () => {
         if (mainWindow && !mainWindow.isDestroyed()) {

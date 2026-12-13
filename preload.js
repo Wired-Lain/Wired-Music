@@ -134,6 +134,98 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     return svg;
   }
 
+  function createSettingsSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', '12');
+    circle.setAttribute('cy', '12');
+    circle.setAttribute('r', '3');
+    svg.appendChild(circle);
+
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute(
+      'd',
+      'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'
+    );
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function createSlidersSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    for (const d of [
+      'M4 21v-7',
+      'M4 10V3',
+      'M12 21v-9',
+      'M12 8V3',
+      'M20 21v-5',
+      'M20 12V3',
+      'M1 14h6',
+      'M9 8h6',
+      'M17 16h6',
+    ]) {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      svg.appendChild(p);
+    }
+    return svg;
+  }
+
+  function createDiscordSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    const p1 = document.createElementNS(ns, 'path');
+    p1.setAttribute('d', 'M18 8a3 3 0 0 0-3-3H9a3 3 0 0 0-3 3v8l3-2h6l3 2V8z');
+    svg.appendChild(p1);
+    const c1 = document.createElementNS(ns, 'circle');
+    c1.setAttribute('cx', '9.5');
+    c1.setAttribute('cy', '10.5');
+    c1.setAttribute('r', '1');
+    c1.setAttribute('fill', 'currentColor');
+    svg.appendChild(c1);
+    const c2 = document.createElementNS(ns, 'circle');
+    c2.setAttribute('cx', '14.5');
+    c2.setAttribute('cy', '10.5');
+    c2.setAttribute('r', '1');
+    c2.setAttribute('fill', 'currentColor');
+    svg.appendChild(c2);
+    return svg;
+  }
+
+  function createUpdateSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    for (const d of [
+      'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4',
+      'M7 10l5 5 5-5',
+      'M12 15V3',
+    ]) {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      svg.appendChild(p);
+    }
+    return svg;
+  }
+
   function cloneTheme(theme) {
     return JSON.parse(JSON.stringify(theme));
   }
@@ -267,6 +359,167 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     }
   }
 
+  let settingsMenuOpen = false;
+
+  function closeSettingsMenu() {
+    settingsMenuOpen = false;
+    const menuRoot = document.getElementById('wm-settings-menu-root');
+    if (menuRoot) menuRoot.remove();
+  }
+
+  function renderSettingsMenu(anchorEl) {
+    let menuRoot = document.getElementById('wm-settings-menu-root');
+    if (!settingsMenuOpen) {
+      if (menuRoot) menuRoot.remove();
+      return;
+    }
+
+    const trigger = anchorEl || document.querySelector('.wm-theme-trigger-btn');
+    if (!trigger) {
+      closeSettingsMenu();
+      return;
+    }
+
+    if (!menuRoot) {
+      menuRoot = el('div', { id: 'wm-settings-menu-root' });
+      document.documentElement.appendChild(menuRoot);
+    }
+    while (menuRoot.firstChild) {
+      menuRoot.removeChild(menuRoot.firstChild);
+    }
+
+    const rect = trigger.getBoundingClientRect();
+    const rightOffset = Math.max(12, Math.round(window.innerWidth - rect.right));
+    const topOffset = Math.round(rect.bottom + 8);
+
+    const rpcDotClass =
+      rpcState.state === 'connected'
+        ? 'wm-dot-connected'
+        : rpcState.state === 'error'
+          ? 'wm-dot-error'
+          : 'wm-dot-idle';
+
+    const updateBadge =
+      updaterState.status === 'available' || updaterState.status === 'ready'
+        ? el('span', {
+            className: 'wm-settings-menu-badge',
+            textContent: `v${updaterState.latestVersion}`,
+          })
+        : null;
+
+    const makeMenuItem = (iconNode, titleText, descText, badgeNode, onSelect) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          className: 'wm-settings-menu-item',
+          onClick: (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            closeSettingsMenu();
+            onSelect();
+          },
+        },
+        [
+          el('span', { className: 'wm-settings-menu-icon' }, [iconNode]),
+          el('span', { className: 'wm-settings-menu-copy' }, [
+            el('span', { className: 'wm-settings-menu-title' }, [
+              titleText,
+              badgeNode,
+            ]),
+            el('span', { className: 'wm-settings-menu-desc', textContent: descText }),
+          ]),
+        ]
+      );
+
+    const dropdown = el(
+      'div',
+      {
+        className: 'wm-settings-dropdown',
+        role: 'menu',
+        style: {
+          top: `${topOffset}px`,
+          right: `${rightOffset}px`,
+        },
+      },
+      [
+        makeMenuItem(
+          createPaletteSvg(),
+          'Themes',
+          'Browse & switch color presets',
+          null,
+          () => {
+            activeTab = 'browse';
+            openStudio();
+          }
+        ),
+        makeMenuItem(
+          createSlidersSvg(),
+          'Custom Theme Builder',
+          'Colors, wallpapers, blur & custom CSS',
+          null,
+          () => {
+            if (!editorDraft) {
+              const base = getActiveThemeObj();
+              const copy = cloneTheme(base);
+              copy.id = `custom-${Date.now()}`;
+              copy.builtin = false;
+              copy.isNativeDefault = false;
+              copy.name = `${base.name} Custom`;
+              copy.description = `Customized from ${base.name}`;
+              editorDraft = copy;
+              editorIsEditingExisting = false;
+            }
+            activeTab = 'editor';
+            openStudio();
+          }
+        ),
+        makeMenuItem(
+          createDiscordSvg(),
+          'Discord RPC',
+          'Rich Presence status & Application ID',
+          el('span', { className: `wm-settings-status-dot ${rpcDotClass}` }),
+          () => {
+            activeTab = 'rpc';
+            openStudio();
+          }
+        ),
+        makeMenuItem(
+          createUpdateSvg(),
+          'Updates',
+          'Check & install app updates',
+          updateBadge,
+          () => {
+            activeTab = 'updates';
+            openStudio();
+          }
+        ),
+      ]
+    );
+
+    menuRoot.appendChild(dropdown);
+  }
+
+  async function toggleSettingsMenu(anchorEl) {
+    if (settingsMenuOpen) {
+      closeSettingsMenu();
+      return;
+    }
+    settingsMenuOpen = true;
+    renderSettingsMenu(anchorEl);
+    try {
+      const [nextRpc, nextUpdater] = await Promise.all([
+        ipcRenderer.invoke('rpc:get-status').catch(() => null),
+        ipcRenderer.invoke('updater:get-status').catch(() => null),
+      ]);
+      if (nextRpc) rpcState = nextRpc;
+      if (nextUpdater) updaterState = nextUpdater;
+      if (settingsMenuOpen) {
+        renderSettingsMenu(anchorEl);
+      }
+    } catch (_e) {}
+  }
+
   function injectThemeTriggerButton() {
     const rightContent = document.querySelector('ytmusic-nav-bar .right-content');
     if (!rightContent) return;
@@ -277,22 +530,22 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
           role: 'button',
           tabindex: '0',
           className: 'wm-theme-trigger-btn',
-          title: 'Wired Music Themes (Ctrl+Shift+T)',
-          'aria-label': 'Open Wired Music Theme Studio',
+          title: 'Wired Music Settings (Ctrl+Shift+T)',
+          'aria-label': 'Open Wired Music Settings Menu',
           onClick: (e) => {
             e.preventDefault();
             e.stopPropagation();
-            toggleStudio();
+            toggleSettingsMenu(btn);
           },
           onKeydown: (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
               e.stopPropagation();
-              toggleStudio();
+              toggleSettingsMenu(btn);
             }
           },
         },
-        [createPaletteSvg(), el('span', { textContent: 'Themes' })]
+        [createSettingsSvg(), el('span', { textContent: 'Settings' })]
       );
 
       rightContent.insertBefore(btn, rightContent.firstChild);
@@ -1030,10 +1283,10 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
           ? el('img', { src: branding.logoDataUrl, alt: 'Wired Music' })
           : null,
         el('div', {}, [
-          el('h2', { className: 'wm-studio-title', textContent: 'Wired Music Theme Studio' }),
+          el('h2', { className: 'wm-studio-title', textContent: 'Wired Music Settings' }),
           el('p', {
             className: 'wm-studio-subtitle',
-            textContent: 'Switch presets, build your own color palette, set wallpapers, or inject custom CSS',
+            textContent: 'Customize themes, Discord Rich Presence, and app updates',
           }),
         ]),
       ]),
@@ -1234,6 +1487,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
   }
 
   async function openStudio() {
+    closeSettingsMenu();
     window.dispatchEvent(new Event('wm-request-track-sync'));
     reportTrack(true);
     const [nextThemes, nextRpc, nextUpdater] = await Promise.all([
@@ -1291,6 +1545,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     if (!nextUpdater) return;
     updaterState = nextUpdater;
     syncUpdatePill();
+    if (settingsMenuOpen) renderSettingsMenu();
     if (studioOpen && activeTab === 'updates') {
       renderStudio();
     }
@@ -1327,10 +1582,31 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && studioOpen) {
-      e.preventDefault();
-      e.stopPropagation();
-      closeStudio(true);
+    if (e.key === 'Escape') {
+      if (settingsMenuOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeSettingsMenu();
+        return;
+      }
+      if (studioOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeStudio(true);
+      }
+    }
+  });
+
+  document.addEventListener('mousedown', (e) => {
+    if (!settingsMenuOpen) return;
+    const dropdown = document.querySelector('.wm-settings-dropdown');
+    const triggerBtn = document.querySelector('.wm-theme-trigger-btn');
+    if (
+      dropdown &&
+      !dropdown.contains(e.target) &&
+      (!triggerBtn || !triggerBtn.contains(e.target))
+    ) {
+      closeSettingsMenu();
     }
   });
 

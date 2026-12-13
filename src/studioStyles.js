@@ -361,7 +361,7 @@ function getBrandingAndStudioCSS() {
       overflow-y: auto;
       flex: 1;
       scrollbar-width: thin;
-      scrollbar-color: rgba(255, 71, 126, 0.45) #12101a;
+      scrollbar-color: var(--wm-accent-glow, rgba(255, 71, 126, 0.45)) #12101a;
     }
 
     /* Themes Grid */
@@ -831,6 +831,134 @@ function getBrandingAndStudioCSS() {
       max-height: 160px;
       overflow-y: auto;
       white-space: pre-wrap;
+    }
+
+    /* === Navbar Settings Dropdown Menu === */
+    #wm-settings-menu-root {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483645;
+      pointer-events: none;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: #f3f1fa;
+      box-sizing: border-box;
+    }
+
+    #wm-settings-menu-root *,
+    #wm-settings-menu-root *::before,
+    #wm-settings-menu-root *::after {
+      box-sizing: border-box;
+    }
+
+    .wm-settings-dropdown {
+      position: fixed;
+      z-index: 2147483646;
+      width: 288px;
+      background: #171422;
+      border: 1px solid var(--wm-accent-glow, rgba(255, 71, 126, 0.38));
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .wm-settings-menu-item {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: #f3f1fa;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+
+    .wm-settings-menu-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .wm-settings-menu-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .wm-settings-menu-icon svg {
+      width: 16px;
+      height: 16px;
+      stroke: var(--wm-accent, #ff477e);
+      fill: none;
+    }
+
+    .wm-settings-menu-copy {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .wm-settings-menu-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wm-settings-menu-desc {
+      font-size: 11px;
+      color: #9e96b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wm-settings-menu-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--wm-accent, #ff477e), var(--wm-accent-2, #ff9248));
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .wm-settings-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .wm-dot-connected {
+      background: #34d399;
+      box-shadow: 0 0 6px rgba(52, 211, 153, 0.6);
+    }
+
+    .wm-dot-idle {
+      background: #fbbf24;
+    }
+
+    .wm-dot-error {
+      background: #ff7b93;
     }
   `;
 }
