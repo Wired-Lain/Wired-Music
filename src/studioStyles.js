@@ -106,19 +106,17 @@ function getBrandingAndStudioCSS() {
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
-      gap: 6px !important;
-      height: 34px !important;
-      padding: 0 13px !important;
+      box-sizing: border-box !important;
+      width: 36px !important;
+      height: 36px !important;
+      padding: 0 !important;
       margin-left: 10px !important;
       margin-right: 10px !important;
-      border-radius: 999px !important;
+      border-radius: 50% !important;
       border: 1px solid rgba(255, 255, 255, 0.16) !important;
       background-color: rgba(255, 255, 255, 0.08) !important;
       background-image: none !important;
       color: var(--wm-text, #f8f4ff) !important;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif !important;
-      font-size: 12.5px !important;
-      font-weight: 600 !important;
       cursor: pointer !important;
       transition: all 0.18s ease !important;
       outline: none !important;
@@ -133,21 +131,16 @@ function getBrandingAndStudioCSS() {
     }
 
     .wm-theme-trigger-btn svg {
-      width: 15px !important;
-      height: 15px !important;
+      width: 18px !important;
+      height: 18px !important;
       stroke: var(--wm-accent, #ff477e) !important;
       fill: none !important;
       flex-shrink: 0 !important;
+      transition: transform 0.22s ease !important;
     }
 
-    @media (max-width: 780px) {
-      .wm-theme-trigger-btn span {
-        display: none !important;
-      }
-      .wm-theme-trigger-btn {
-        width: 34px !important;
-        padding: 0 !important;
-      }
+    .wm-theme-trigger-btn:hover svg {
+      transform: rotate(30deg) !important;
     }
 
     /* === Theme Studio Modal (Isolated Dark Control Panel) === */

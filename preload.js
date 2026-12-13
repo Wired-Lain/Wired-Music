@@ -545,7 +545,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
             }
           },
         },
-        [createSettingsSvg(), el('span', { textContent: 'Settings' })]
+        [createSettingsSvg()]
       );
 
       rightContent.insertBefore(btn, rightContent.firstChild);

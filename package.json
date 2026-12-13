@@ -1,6 +1,6 @@
 {
   "name": "wired-music",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "description": "Ad-free YouTube Music experience with Discord RPC",
   "main": "main.js",
   "author": "wired-lain",
