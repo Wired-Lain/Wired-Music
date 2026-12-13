@@ -1,6 +1,6 @@
 {
   "name": "wired-music",
-  "version": "3.0.3",
+  "version": "3.0.4",
   "description": "Ad-free YouTube Music experience with Discord RPC",
   "main": "main.js",
   "author": "wired-lain",
@@ -18,6 +18,14 @@
   "build": {
     "appId": "com.wiredmusic.app",
     "productName": "Wired Music",
+    "protocols": [
+      {
+        "name": "Wired Music",
+        "schemes": [
+          "wiredmusic"
+        ]
+      }
+    ],
     "files": [
       "**/*",
       "!docs/**"

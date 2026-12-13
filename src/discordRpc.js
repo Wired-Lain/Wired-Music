@@ -5,6 +5,8 @@ const DiscordRPC = require('discord-rpc');
 const DEFAULT_CLIENT_ID = '1581683765342765068';
 const LEGACY_INVALID_CLIENT_ID = '1480672875538153472';
 const RECONNECT_DELAY_MS = 15000;
+const WIRED_MUSIC_LAUNCH_BASE = 'https://wired-lain.github.io/Wired-Music/';
+const VIDEO_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
 
 function clampRpcText(str, fallback = 'Wired Music') {
   const cleaned =
@@ -44,6 +46,24 @@ function sanitizeSongUrl(url) {
     return trimmed;
   }
   return '';
+}
+
+function buildWiredMusicLaunchUrl(videoId, songUrl) {
+  const cleanDirect = typeof videoId === 'string' ? videoId.trim() : '';
+  if (VIDEO_ID_REGEX.test(cleanDirect)) {
+    return `${WIRED_MUSIC_LAUNCH_BASE}?v=${cleanDirect}`;
+  }
+  const safeSongUrl = sanitizeSongUrl(songUrl);
+  if (safeSongUrl) {
+    try {
+      const parsed = new URL(safeSongUrl);
+      const fromUrl = (parsed.searchParams.get('v') || '').trim();
+      if (VIDEO_ID_REGEX.test(fromUrl)) {
+        return `${WIRED_MUSIC_LAUNCH_BASE}?v=${fromUrl}`;
+      }
+    } catch (_err) {}
+  }
+  return WIRED_MUSIC_LAUNCH_BASE;
 }
 
 /**
@@ -281,7 +301,7 @@ class DiscordRpcManager {
     const rawArtist = (track.artist || '').trim() || 'Wired Music';
     const stateText = isPlaying ? rawArtist : `${rawArtist} (Paused)`;
     const thumbnailUrl = sanitizeImageUrl(track.thumbnail, track.videoId);
-    const songUrl = sanitizeSongUrl(track.songUrl);
+    const launchUrl = buildWiredMusicLaunchUrl(track.videoId, track.songUrl);
 
     const activity = {
       type: 2,
@@ -291,6 +311,7 @@ class DiscordRpcManager {
         large_image: thumbnailUrl || 'logo',
         large_text: clampRpcText(track.album || track.title || 'Wired Music', 'Wired Music'),
       },
+      buttons: [{ label: 'Wired Music', url: launchUrl }],
       instance: false,
     };
 
@@ -308,10 +329,6 @@ class DiscordRpcManager {
       if (end > start) {
         activity.timestamps = { start, end };
       }
-    }
-
-    if (songUrl) {
-      activity.buttons = [{ label: 'Listen on YouTube Music', url: songUrl }];
     }
 
     try {
@@ -577,7 +594,9 @@ function getMainWorldTrackBridgeScript() {
 
 module.exports = {
   DEFAULT_CLIENT_ID,
+  WIRED_MUSIC_LAUNCH_BASE,
   DiscordRpcManager,
   clampRpcText,
+  buildWiredMusicLaunchUrl,
   getMainWorldTrackBridgeScript,
 };

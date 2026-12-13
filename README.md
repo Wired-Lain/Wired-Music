@@ -63,7 +63,7 @@ Wired Music lets you restyle every part of the player without touching external 
 Built-in ad blocking strips ad metadata from player/browse payloads, blocks ad network and telemetry requests, and handles fallback skipping smoothly across both music tracks and podcasts.
 
 ### Discord Rich Presence
-Broadcasts **Listening to Wired Music** to your Discord profile with live track title, artist, album art, progress timestamps, pause state, a **Listen on YouTube Music** button, and automatic reconnect — editable anytime under **Settings → Discord RPC**.
+Broadcasts **Listening to Wired Music** to your Discord profile with live track title, artist, album art, progress timestamps, pause state, a **Wired Music** button that opens the track directly in Wired Music, and automatic reconnect — editable anytime under **Settings → Discord RPC**.
 
 ### In-App Auto-Updater
 Automatically checks GitHub Releases on launch, notifies you in the navbar when a newer version is published, shows live download progress, and launches the updated installer from **Settings → Updates**.

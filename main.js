@@ -35,6 +35,40 @@ let baseCssKeys = [];
 let themeCssKeys = [];
 let cssQueue = Promise.resolve();
 let logoDataUrl = '';
+let pendingDeepLinkUrl = null;
+
+const VIDEO_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
+
+function parseWiredMusicProtocolUrl(rawArg) {
+  if (typeof rawArg !== 'string') return null;
+  const trimmed = rawArg.trim();
+  if (!/^wiredmusic:\/\//i.test(trimmed)) return null;
+  try {
+    const parsed = new URL(trimmed);
+    const paramId = (parsed.searchParams.get('v') || '').trim();
+    if (VIDEO_ID_REGEX.test(paramId)) {
+      return `https://music.youtube.com/watch?v=${paramId}`;
+    }
+    const pathMatch = parsed.pathname.match(/\/([a-zA-Z0-9_-]{11})(?:\/|$)/);
+    if (pathMatch && VIDEO_ID_REGEX.test(pathMatch[1])) {
+      return `https://music.youtube.com/watch?v=${pathMatch[1]}`;
+    }
+    return 'https://music.youtube.com';
+  } catch (_err) {
+    return null;
+  }
+}
+
+function extractDeepLinkFromArgv(argv) {
+  if (!Array.isArray(argv)) return null;
+  for (const arg of argv) {
+    const parsed = parseWiredMusicProtocolUrl(arg);
+    if (parsed) return parsed;
+  }
+  return null;
+}
+
+pendingDeepLinkUrl = extractDeepLinkFromArgv(process.argv);
 
 function loadLogoDataUrl() {
   const pngPath = path.join(__dirname, 'assets', 'logo.png');
@@ -493,40 +527,73 @@ async function createWindow() {
     await applyThemeCSS(getActiveTheme(themeStore));
   });
 
-  mainWindow.loadURL('https://music.youtube.com');
+  const startUrl = pendingDeepLinkUrl || 'https://music.youtube.com';
+  pendingDeepLinkUrl = null;
+  mainWindow.loadURL(startUrl);
 }
 
-app.whenReady().then(() => {
-  rpcManager = new DiscordRpcManager(app.getPath('userData'), {
-    onStatusChange: (status) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('rpc:status-updated', status);
+const gotTheLock = app.requestSingleInstanceLock();
+
+if (!gotTheLock) {
+  app.quit();
+} else {
+  app.on('second-instance', (_event, commandLine) => {
+    const targetUrl = extractDeepLinkFromArgv(commandLine);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+      if (targetUrl) {
+        const currentUrl = mainWindow.webContents.getURL();
+        if (targetUrl !== 'https://music.youtube.com' || !currentUrl) {
+          mainWindow.loadURL(targetUrl);
+        }
       }
-    },
+    } else if (targetUrl) {
+      pendingDeepLinkUrl = targetUrl;
+    }
   });
 
-  appUpdater = new AppUpdater(app.getVersion(), {
-    onStatusChange: (status) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('updater:status-updated', status);
-      }
-    },
+  app.whenReady().then(() => {
+    if (process.defaultApp && process.argv.length >= 2) {
+      app.setAsDefaultProtocolClient('wiredmusic', process.execPath, [
+        path.resolve(process.argv[1]),
+      ]);
+    } else {
+      app.setAsDefaultProtocolClient('wiredmusic');
+    }
+
+    rpcManager = new DiscordRpcManager(app.getPath('userData'), {
+      onStatusChange: (status) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('rpc:status-updated', status);
+        }
+      },
+    });
+
+    appUpdater = new AppUpdater(app.getVersion(), {
+      onStatusChange: (status) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('updater:status-updated', status);
+        }
+      },
+    });
+
+    registerIpcHandlers();
+    createWindow();
+    rpcManager.start();
+
+    const startupUpdateTimer = setTimeout(() => {
+      if (appUpdater) appUpdater.checkForUpdates({ silent: true });
+    }, 6000);
+    if (typeof startupUpdateTimer.unref === 'function') startupUpdateTimer.unref();
+
+    const periodicUpdateTimer = setInterval(() => {
+      if (appUpdater) appUpdater.checkForUpdates({ silent: true });
+    }, 4 * 60 * 60 * 1000);
+    if (typeof periodicUpdateTimer.unref === 'function') periodicUpdateTimer.unref();
   });
-
-  registerIpcHandlers();
-  createWindow();
-  rpcManager.start();
-
-  const startupUpdateTimer = setTimeout(() => {
-    if (appUpdater) appUpdater.checkForUpdates({ silent: true });
-  }, 6000);
-  if (typeof startupUpdateTimer.unref === 'function') startupUpdateTimer.unref();
-
-  const periodicUpdateTimer = setInterval(() => {
-    if (appUpdater) appUpdater.checkForUpdates({ silent: true });
-  }, 4 * 60 * 60 * 1000);
-  if (typeof periodicUpdateTimer.unref === 'function') periodicUpdateTimer.unref();
-});
+}
 
 app.on('before-quit', () => {
   if (rpcManager) {
