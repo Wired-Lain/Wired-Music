@@ -8,10 +8,10 @@
     <img src="https://img.shields.io/github/actions/workflow/status/Wired-Lain/Wired-Music/release.yml?style=for-the-badge&label=Build&labelColor=0c0d10&color=ff477e" alt="Build Status" />
   </a>
   <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Wired-Lain/Wired-Music?style=for-the-badge&label=Release&labelColor=0c0d10&color=ff6b6b&cacheSeconds=300" alt="Latest Release" />
+    <img src="https://img.shields.io/badge/Release-v3.0.3-ff6b6b?style=for-the-badge&labelColor=0c0d10" alt="Latest Release" />
   </a>
   <a href="https://github.com/Wired-Lain/Wired-Music/releases">
-    <img src="https://img.shields.io/github/downloads/Wired-Lain/Wired-Music/total?style=for-the-badge&label=Downloads&labelColor=0c0d10&color=ff9248&cacheSeconds=300" alt="Total Downloads" />
+    <img src="https://img.shields.io/github/downloads/Wired-Lain/Wired-Music/total?style=for-the-badge&label=Downloads&labelColor=0c0d10&color=ff9248&cacheSeconds=300&v=v3.0.3" alt="Total Downloads" />
   </a>
   <img src="https://img.shields.io/badge/Platform-Windows_10_%2F_11-ff477e?style=for-the-badge&logo=windows&logoColor=white&labelColor=0c0d10" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/Discord-Rich_Presence-ff9248?style=for-the-badge&logo=discord&logoColor=white&labelColor=0c0d10" alt="Discord Rich Presence" />
