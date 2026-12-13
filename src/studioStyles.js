@@ -757,44 +757,45 @@ function getBrandingAndStudioCSS() {
       color: #9e96b8;
     }
 
-    /* === In-App Updater Pill & Tab === */
-    .wm-update-pill-btn {
+    /* === Bottom Player Bar Mini Player Button === */
+    .wm-mini-player-btn {
       appearance: none !important;
       -webkit-appearance: none !important;
       color-scheme: dark !important;
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
-      gap: 6px !important;
-      height: 34px !important;
-      padding: 0 12px !important;
-      margin-left: 8px !important;
-      border-radius: 999px !important;
-      border: 1px solid rgba(255, 71, 126, 0.55) !important;
-      background: linear-gradient(135deg, rgba(255, 71, 126, 0.22), rgba(255, 146, 72, 0.22)) !important;
-      color: #ffffff !important;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif !important;
-      font-size: 12px !important;
-      font-weight: 700 !important;
+      width: 36px !important;
+      height: 36px !important;
+      margin: 0 2px !important;
+      padding: 0 !important;
+      border-radius: 50% !important;
+      border: 1px solid transparent !important;
+      background: transparent !important;
+      color: var(--wm-text-muted, #a698c2) !important;
       cursor: pointer !important;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease !important;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease !important;
       outline: none !important;
       flex-shrink: 0 !important;
-      white-space: nowrap !important;
     }
 
-    .wm-update-pill-btn:hover {
+    .wm-mini-player-btn:hover {
+      background: rgba(255, 255, 255, 0.08) !important;
+      color: var(--wm-accent, #ff477e) !important;
       transform: translateY(-1px) !important;
-      filter: brightness(1.12) !important;
-      box-shadow: 0 4px 14px rgba(255, 71, 126, 0.35) !important;
     }
 
-    .wm-update-pill-dot {
-      width: 7px !important;
-      height: 7px !important;
-      border-radius: 999px !important;
-      background: var(--wm-accent, #ff477e) !important;
-      box-shadow: 0 0 8px var(--wm-accent, #ff477e) !important;
+    .wm-mini-player-btn.wm-active {
+      color: var(--wm-accent, #ff477e) !important;
+      background: rgba(255, 71, 126, 0.14) !important;
+      border-color: var(--wm-accent-glow, rgba(255, 71, 126, 0.4)) !important;
+    }
+
+    .wm-mini-player-btn svg {
+      width: 20px !important;
+      height: 20px !important;
+      stroke: currentColor !important;
+      fill: none !important;
       flex-shrink: 0 !important;
     }
 

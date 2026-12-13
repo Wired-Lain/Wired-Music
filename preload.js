@@ -295,68 +295,85 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     });
   }
 
-  function syncUpdatePill() {
-    const rightContent = document.querySelector('ytmusic-nav-bar .right-content');
-    if (!rightContent) return;
+  let miniPlayerOpen = false;
 
-    const existing = rightContent.querySelector('.wm-update-pill-btn');
-    const shouldShow =
-      updaterState &&
-      (updaterState.status === 'available' || updaterState.status === 'ready');
+  function createMiniPlayerSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
 
-    if (!shouldShow) {
-      if (existing) existing.remove();
-      return;
+    const outer = document.createElementNS(ns, 'rect');
+    outer.setAttribute('x', '2');
+    outer.setAttribute('y', '4');
+    outer.setAttribute('width', '20');
+    outer.setAttribute('height', '15');
+    outer.setAttribute('rx', '2.5');
+    svg.appendChild(outer);
+
+    const inner = document.createElementNS(ns, 'rect');
+    inner.setAttribute('x', '11');
+    inner.setAttribute('y', '10');
+    inner.setAttribute('width', '8.5');
+    inner.setAttribute('height', '6.5');
+    inner.setAttribute('rx', '1.4');
+    inner.setAttribute('fill', 'currentColor');
+    svg.appendChild(inner);
+
+    return svg;
+  }
+
+  function syncMiniPlayerButtonState() {
+    const btn = document.querySelector('.wm-mini-player-btn');
+    if (btn) {
+      btn.classList.toggle('wm-active', miniPlayerOpen);
+      btn.title = miniPlayerOpen
+        ? 'Close Mini Player (Ctrl+Shift+M)'
+        : 'Open Mini Player (Ctrl+Shift+M)';
     }
+  }
 
-    const labelText =
-      updaterState.status === 'ready'
-        ? `Install v${updaterState.latestVersion}`
-        : `Update v${updaterState.latestVersion}`;
+  function injectMiniPlayerButton() {
+    const controls =
+      document.querySelector('ytmusic-player-bar .right-controls-buttons') ||
+      document.querySelector('ytmusic-player-bar .right-controls');
+    if (!controls) return;
 
-    if (existing) {
-      const span = existing.querySelector('.wm-update-pill-label');
-      if (span && span.textContent !== labelText) {
-        span.textContent = labelText;
-      }
-      return;
-    }
-
-    const pill = el(
-      'div',
-      {
-        role: 'button',
-        tabindex: '0',
-        className: 'wm-update-pill-btn',
-        title: 'A new Wired Music update is available',
-        'aria-label': labelText,
-        onClick: (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          activeTab = 'updates';
-          openStudio();
-        },
-        onKeydown: (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
+    if (!controls.querySelector('.wm-mini-player-btn')) {
+      const btn = el(
+        'div',
+        {
+          role: 'button',
+          tabindex: '0',
+          className: `wm-mini-player-btn${miniPlayerOpen ? ' wm-active' : ''}`,
+          title: 'Open Mini Player (Ctrl+Shift+M)',
+          'aria-label': 'Toggle Wired Music Mini Player',
+          onClick: (e) => {
             e.preventDefault();
             e.stopPropagation();
-            activeTab = 'updates';
-            openStudio();
-          }
+            ipcRenderer.invoke('mini-player:toggle').catch(() => {});
+          },
+          onKeydown: (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              e.stopPropagation();
+              ipcRenderer.invoke('mini-player:toggle').catch(() => {});
+            }
+          },
         },
-      },
-      [
-        el('span', { className: 'wm-update-pill-dot' }),
-        el('span', { className: 'wm-update-pill-label', textContent: labelText }),
-      ]
-    );
+        [createMiniPlayerSvg()]
+      );
 
-    const themesBtn = rightContent.querySelector('.wm-theme-trigger-btn');
-    if (themesBtn) {
-      rightContent.insertBefore(pill, themesBtn);
-    } else {
-      rightContent.insertBefore(pill, rightContent.firstChild);
+      const expandBtn = controls.querySelector('.toggle-player-page-button');
+      if (expandBtn) {
+        controls.insertBefore(btn, expandBtn);
+      } else {
+        controls.appendChild(btn);
+      }
     }
+    syncMiniPlayerButtonState();
   }
 
   let dismissedUpdateVersion = '';
@@ -702,7 +719,6 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
 
       rightContent.insertBefore(btn, rightContent.firstChild);
     }
-    syncUpdatePill();
   }
 
   // --- Theme Studio Modal ---
@@ -1267,7 +1283,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
               }
               const next = await ipcRenderer.invoke('updater:check');
               if (next) updaterState = next;
-              syncUpdatePill();
+              renderUpdatePopup();
               renderStudio();
             },
           }),
@@ -1323,7 +1339,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
                   onClick: async () => {
                     const next = await ipcRenderer.invoke('updater:download');
                     if (next) updaterState = next;
-                    syncUpdatePill();
+                    renderUpdatePopup();
                     renderStudio();
                   },
                 })
@@ -1615,7 +1631,6 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     }
     if (nextUpdater) {
       updaterState = nextUpdater;
-      syncUpdatePill();
     }
     rpcDraftClientId = null;
     studioOpen = true;
@@ -1663,12 +1678,83 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     if (prevStatus !== 'ready' && nextUpdater.status === 'ready') {
       popupHiddenForDownload = false;
     }
-    syncUpdatePill();
     renderUpdatePopup();
     if (settingsMenuOpen) renderSettingsMenu();
     if (studioOpen && activeTab === 'updates') {
       renderStudio();
     }
+  });
+
+  ipcRenderer.on('mini-player:open-changed', (_event, isOpen) => {
+    miniPlayerOpen = Boolean(isOpen);
+    syncMiniPlayerButtonState();
+    if (miniPlayerOpen) {
+      window.dispatchEvent(new Event('wm-request-track-sync'));
+      const track = extractTrackInfo();
+      if (track) ipcRenderer.send('mini-player:track-state', track);
+    }
+  });
+
+  ipcRenderer.on('player:control', (_event, payload) => {
+    if (!payload || !payload.action) return;
+    const bar = document.querySelector('ytmusic-player-bar');
+    if (payload.action === 'play-pause') {
+      const btn = bar && bar.querySelector('#play-pause-button');
+      if (btn) {
+        btn.click();
+      } else {
+        const video = document.querySelector('video');
+        if (video) {
+          if (video.paused) video.play().catch(() => {});
+          else video.pause();
+        }
+      }
+    } else if (payload.action === 'prev') {
+      const btn = bar && bar.querySelector('.previous-button');
+      if (btn) btn.click();
+    } else if (payload.action === 'next') {
+      const btn = bar && bar.querySelector('.next-button');
+      if (btn) btn.click();
+    } else if (payload.action === 'shuffle') {
+      const btn = bar && bar.querySelector('.shuffle');
+      if (btn) btn.click();
+    } else if (payload.action === 'repeat') {
+      const btn = bar && bar.querySelector('.repeat');
+      if (btn) btn.click();
+    } else if (payload.action === 'seek') {
+      window.postMessage(
+        {
+          source: 'wired-music-player-cmd',
+          action: 'seek',
+          seconds: Number(payload.value) || 0,
+        },
+        '*'
+      );
+    } else if (payload.action === 'volume') {
+      window.postMessage(
+        {
+          source: 'wired-music-player-cmd',
+          action: 'volume',
+          volume: Number(payload.value),
+        },
+        '*'
+      );
+    } else if (payload.action === 'toggle-mute') {
+      window.postMessage(
+        {
+          source: 'wired-music-player-cmd',
+          action: 'toggle-mute',
+        },
+        '*'
+      );
+    }
+
+    setTimeout(() => {
+      window.dispatchEvent(new Event('wm-request-track-sync'));
+      const updated = extractTrackInfo();
+      if (updated) ipcRenderer.send('mini-player:track-state', updated);
+      reportTrack(true);
+    }, 150);
   });
 
   ipcRenderer.on('themes:updated', (_event, nextState) => {
@@ -1846,6 +1932,34 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     }
 
     const video = document.querySelector('video');
+    const barEl = document.querySelector('ytmusic-player-bar');
+    const shuffleBtnEl = barEl && barEl.querySelector('.shuffle');
+    const shuffle = Boolean(
+      (barEl && barEl.hasAttribute('shuffle-on')) ||
+        (shuffleBtnEl &&
+          (shuffleBtnEl.getAttribute('aria-pressed') === 'true' ||
+            shuffleBtnEl.getAttribute('aria-checked') === 'true'))
+    );
+    let repeatMode = 'NONE';
+    if (barEl) {
+      const attrMode = (barEl.getAttribute('repeat-mode') || '').toUpperCase();
+      if (attrMode === 'ONE' || attrMode === 'ALL' || attrMode === 'NONE') {
+        repeatMode = attrMode;
+      } else {
+        const repeatBtnEl = barEl.querySelector('.repeat');
+        const repeatLbl = (
+          (repeatBtnEl &&
+            (repeatBtnEl.getAttribute('aria-label') || repeatBtnEl.getAttribute('title'))) ||
+          ''
+        ).toLowerCase();
+        if (repeatLbl.includes('one') || repeatLbl.includes('repeat current')) {
+          repeatMode = 'ONE';
+        } else if (repeatLbl.includes('repeat all') || (repeatBtnEl && repeatBtnEl.getAttribute('aria-pressed') === 'true')) {
+          repeatMode = 'ALL';
+        }
+      }
+    }
+
     const isPlaying =
       latestMainTrack && typeof latestMainTrack.playerState === 'number'
         ? latestMainTrack.playerState === 1
@@ -1864,6 +1978,16 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         : video && Number.isFinite(video.duration) && video.duration > 0
           ? video.duration
           : 0;
+    const volume =
+      latestMainTrack && Number.isFinite(latestMainTrack.volume)
+        ? latestMainTrack.volume
+        : video && Number.isFinite(video.volume)
+          ? Math.max(0, Math.min(100, Math.round(video.volume * 100)))
+          : 100;
+    const muted =
+      latestMainTrack && typeof latestMainTrack.muted === 'boolean'
+        ? latestMainTrack.muted
+        : Boolean(video && video.muted);
 
     return {
       title,
@@ -1875,6 +1999,10 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       currentTime,
       duration,
       songUrl,
+      shuffle,
+      repeatMode,
+      volume,
+      muted,
     };
   }
 
@@ -1896,10 +2024,17 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       lastReportedPosition = track.currentTime;
       lastWasPlaying = track.isPlaying;
       ipcRenderer.send('song-change', track);
+    } else if (miniPlayerOpen) {
+      ipcRenderer.send('mini-player:track-state', track);
     }
   }
 
   setInterval(() => reportTrack(false), 2000);
+  setInterval(() => {
+    if (!miniPlayerOpen) return;
+    const track = extractTrackInfo();
+    if (track) ipcRenderer.send('mini-player:track-state', track);
+  }, 500);
 
   // --- Zero-Latency Silent Fallback Ad Skipper & Anti-Pause (Stay Awake) ---
   let wasMutedBeforeAd = null;
@@ -2018,6 +2153,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       applyFavicon();
       injectWiredLogo();
       injectThemeTriggerButton();
+      injectMiniPlayerButton();
       attachAdWatchers();
       renderUpdatePopup();
     };
@@ -2027,6 +2163,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     const observer = new MutationObserver(() => {
       injectWiredLogo();
       injectThemeTriggerButton();
+      injectMiniPlayerButton();
       attachAdWatchers();
     });
 

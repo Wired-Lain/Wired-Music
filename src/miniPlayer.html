@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wired Music Mini Player</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --mp-bg: #0b0812;
+      --mp-surface: #151022;
+      --mp-surface-hover: #221a36;
+      --mp-player-bar: #100c1c;
+      --mp-accent: #ff477e;
+      --mp-accent-2: #ff9248;
+      --mp-text: #f8f4ff;
+      --mp-muted: #a698c2;
+      --mp-border: rgba(255, 71, 126, 0.36);
+      --mp-glow: rgba(255, 71, 126, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: var(--mp-text);
+    }
+
+    .shell {
+      width: 100%;
+      height: 100%;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 22px;
+      padding: 15px 18px 13px;
+      overflow: hidden;
+      background: linear-gradient(
+        135deg,
+        var(--mp-bg) 0%,
+        var(--mp-surface) 58%,
+        var(--mp-player-bar) 100%
+      );
+      border: 1px solid var(--mp-border);
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.52),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      -webkit-app-region: drag;
+    }
+
+    .art-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0.26;
+      filter: blur(26px) saturate(1.28);
+      transform: scale(1.28);
+      pointer-events: none;
+      transition: background-image 0.35s ease, opacity 0.35s ease;
+    }
+
+    .theme-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        radial-gradient(280px circle at 100% 0%, var(--mp-glow), transparent 68%),
+        linear-gradient(155deg, rgba(8, 6, 14, 0.42) 0%, rgba(10, 8, 18, 0.72) 100%);
+      pointer-events: none;
+    }
+
+    .card-content {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Top Row */
+    .top-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .cover-wrap {
+      width: 48px;
+      height: 48px;
+      border-radius: 11px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--mp-surface-hover);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .cover-wrap:hover {
+      transform: scale(1.04);
+      border-color: var(--mp-accent);
+    }
+
+    .cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .track-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--mp-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.01em;
+    }
+
+    .track-sub {
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--mp-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+      height: 30px;
+      -webkit-app-region: no-drag;
+    }
+
+    .window-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 999px;
+      background: rgba(10, 8, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .card:hover .window-actions {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .brand-expand-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .brand-expand-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--mp-border);
+      transform: scale(1.06);
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .win-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--mp-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.14s ease, color 0.14s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .win-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--mp-text);
+    }
+
+    .win-btn.active {
+      color: var(--mp-accent);
+    }
+
+    .win-btn svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Middle Scrubber */
+    .scrubber-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      -webkit-app-region: no-drag;
+    }
+
+    .progress-hit {
+      height: 14px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      transition: height 0.12s ease;
+    }
+
+    .progress-hit:hover .progress-track,
+    .progress-hit.dragging .progress-track {
+      height: 7px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--mp-accent) 0%, var(--mp-accent-2) 100%);
+      transition: width 0.12s linear;
+    }
+
+    .progress-hit.dragging .progress-fill {
+      transition: none;
+    }
+
+    .time-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--mp-muted);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    /* Bottom Transport Controls */
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 2px;
+      -webkit-app-region: no-drag;
+    }
+
+    .controls-left {
+      justify-self: start;
+      display: flex;
+      align-items: center;
+    }
+
+    .controls-right {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .transport-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      border: none;
+      background: transparent;
+      color: var(--mp-text);
+      padding: 4px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, color 0.14s ease, opacity 0.14s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .ctrl-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.95);
+    }
+
+    .ctrl-btn.secondary {
+      color: var(--mp-muted);
+      width: 28px;
+      height: 28px;
+    }
+
+    .ctrl-btn.secondary:hover {
+      color: var(--mp-text);
+    }
+
+    .ctrl-btn.secondary.is-on {
+      color: var(--mp-accent);
+    }
+
+    .ctrl-btn.main-skip svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+    }
+
+    .ctrl-btn.main-play {
+      width: 34px;
+      height: 34px;
+    }
+
+    .ctrl-btn.main-play svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+    }
+
+    .ctrl-btn.secondary svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .repeat-one-badge {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--mp-accent);
+      display: none;
+    }
+
+    .ctrl-btn.repeat-one .repeat-one-badge {
+      display: block;
+    }
+
+    /* Floating Volume Popover */
+    .volume-popover {
+      position: absolute;
+      right: 16px;
+      bottom: 46px;
+      z-index: 50;
+      width: 224px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background-color: var(--mp-player-bar);
+      background-image: linear-gradient(135deg, var(--mp-surface) 0%, var(--mp-player-bar) 100%);
+      border: 1px solid var(--mp-border);
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.08);
+      display: none;
+      align-items: center;
+      gap: 9px;
+      -webkit-app-region: no-drag;
+    }
+
+    .volume-popover.is-open {
+      display: flex;
+    }
+
+    .volume-pct {
+      min-width: 30px;
+      text-align: right;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--mp-muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .vol-icon-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--mp-muted);
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: color 0.14s ease, transform 0.12s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .vol-icon-btn:hover {
+      color: var(--mp-text);
+      transform: scale(1.08);
+    }
+
+    .vol-icon-btn.is-muted {
+      color: var(--mp-accent);
+    }
+
+    .vol-icon-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .volume-hit {
+      flex: 1;
+      height: 14px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+      -webkit-app-region: no-drag;
+    }
+
+    .volume-track {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: visible;
+      transition: height 0.12s ease;
+    }
+
+    .volume-hit:hover .volume-track,
+    .volume-hit.dragging .volume-track {
+      height: 6px;
+    }
+
+    .volume-fill {
+      position: relative;
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--mp-accent) 0%, var(--mp-accent-2) 100%);
+      transition: width 0.08s linear;
+    }
+
+    .volume-hit.dragging .volume-fill {
+      transition: none;
+    }
+
+    .volume-knob {
+      position: absolute;
+      right: -5px;
+      top: 50%;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+      transform: translateY(-50%) scale(0);
+      transition: transform 0.12s ease;
+      pointer-events: none;
+    }
+
+    .volume-hit:hover .volume-knob,
+    .volume-hit.dragging .volume-knob {
+      transform: translateY(-50%) scale(1);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div id="card" class="card">
+      <div id="art-backdrop" class="art-backdrop"></div>
+      <div class="theme-scrim"></div>
+      <div class="card-content">
+        <div class="top-row">
+          <div id="cover-wrap" class="cover-wrap" title="Return to Wired Music (Ctrl+Shift+M)">
+            <img id="cover-img" alt="Cover" />
+          </div>
+          <div class="meta">
+            <div id="track-title" class="track-title">Wired Music</div>
+            <div id="track-sub" class="track-sub">Play a song in Wired Music</div>
+          </div>
+          <div class="top-right">
+            <div class="window-actions">
+              <button id="pin-btn" class="win-btn active" type="button" title="Always on top">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 17v5" />
+                  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                </svg>
+              </button>
+              <button id="close-btn" class="win-btn" type="button" title="Close Mini Player & Return to App">
+                <svg viewBox="0 0 24 24">
+                  <path d="M18 6L6 18" />
+                  <path d="M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <button id="expand-btn" class="brand-expand-btn" type="button" title="Return to Wired Music (Ctrl+Shift+M)">
+              <img id="brand-mark" class="brand-mark" alt="Return to Wired Music" />
+            </button>
+          </div>
+        </div>
+
+        <div class="scrubber-wrap">
+          <div id="progress-hit" class="progress-hit" role="slider" aria-label="Seek">
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+          <div class="time-row">
+            <span id="time-elapsed">0:00</span>
+            <span id="time-remaining">-0:00</span>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="controls-left">
+            <button id="shuffle-btn" class="ctrl-btn secondary" type="button" title="Shuffle">
+              <svg viewBox="0 0 24 24">
+                <polyline points="16 3 21 3 21 8" />
+                <line x1="4" y1="20" x2="21" y2="3" />
+                <polyline points="21 16 21 21 16 21" />
+                <line x1="15" y1="15" x2="21" y2="21" />
+                <line x1="4" y1="4" x2="9" y2="9" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="transport-center">
+            <button id="prev-btn" class="ctrl-btn main-skip" type="button" title="Previous">
+              <svg viewBox="0 0 24 24">
+                <polygon points="11 19 2 12 11 5 11 19" />
+                <polygon points="22 19 13 12 22 5 22 19" />
+              </svg>
+            </button>
+            <button id="play-btn" class="ctrl-btn main-play" type="button" title="Play / Pause">
+              <svg id="play-svg" viewBox="0 0 24 24">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+            </button>
+            <button id="next-btn" class="ctrl-btn main-skip" type="button" title="Next">
+              <svg viewBox="0 0 24 24">
+                <polygon points="13 19 22 12 13 5 13 19" />
+                <polygon points="2 19 11 12 2 5 2 19" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="controls-right">
+            <button id="repeat-btn" class="ctrl-btn secondary" type="button" title="Repeat">
+              <svg viewBox="0 0 24 24">
+                <polyline points="17 1 21 5 17 9" />
+                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                <polyline points="7 23 3 19 7 15" />
+                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+              </svg>
+              <span class="repeat-one-badge">1</span>
+            </button>
+            <button id="vol-toggle-btn" class="ctrl-btn secondary" type="button" title="Volume">
+              <svg id="vol-toggle-svg" viewBox="0 0 24 24"></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="volume-popover" class="volume-popover" role="dialog" aria-label="Volume Slider">
+        <button id="mute-btn" class="vol-icon-btn" type="button" title="Mute / Unmute">
+          <svg id="mute-svg" viewBox="0 0 24 24"></svg>
+        </button>
+        <div id="volume-hit" class="volume-hit" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <div class="volume-track">
+            <div id="volume-fill" class="volume-fill">
+              <div class="volume-knob"></div>
+            </div>
+          </div>
+        </div>
+        <span id="volume-pct" class="volume-pct">100%</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const cardEl = document.getElementById('card');
+      const artBackdropEl = document.getElementById('art-backdrop');
+      const coverEl = document.getElementById('cover-img');
+      const brandMarkEl = document.getElementById('brand-mark');
+      const titleEl = document.getElementById('track-title');
+      const subEl = document.getElementById('track-sub');
+      const progressHitEl = document.getElementById('progress-hit');
+      const progressFillEl = document.getElementById('progress-fill');
+      const elapsedEl = document.getElementById('time-elapsed');
+      const remainingEl = document.getElementById('time-remaining');
+      const shuffleBtn = document.getElementById('shuffle-btn');
+      const prevBtn = document.getElementById('prev-btn');
+      const playBtn = document.getElementById('play-btn');
+      const playSvg = document.getElementById('play-svg');
+      const nextBtn = document.getElementById('next-btn');
+      const repeatBtn = document.getElementById('repeat-btn');
+      const pinBtn = document.getElementById('pin-btn');
+      const expandBtn = document.getElementById('expand-btn');
+      const coverWrapEl = document.getElementById('cover-wrap');
+      const closeBtn = document.getElementById('close-btn');
+      const volToggleBtn = document.getElementById('vol-toggle-btn');
+      const volToggleSvg = document.getElementById('vol-toggle-svg');
+      const volumePopoverEl = document.getElementById('volume-popover');
+      const muteBtn = document.getElementById('mute-btn');
+      const muteSvg = document.getElementById('mute-svg');
+      const volumeHitEl = document.getElementById('volume-hit');
+      const volumeFillEl = document.getElementById('volume-fill');
+      const volumePctEl = document.getElementById('volume-pct');
+
+      let fallbackLogo = '';
+      let state = {
+        title: 'Wired Music',
+        artist: 'Play a song in Wired Music',
+        album: '',
+        thumbnail: '',
+        isPlaying: false,
+        currentTime: 0,
+        duration: 0,
+        shuffle: false,
+        repeatMode: 'NONE',
+        volume: 100,
+        muted: false,
+        updatedAt: Date.now(),
+      };
+      let isDragging = false;
+      let dragRatio = 0;
+      let isDraggingVolume = false;
+      let isHoveringVolumePopover = false;
+      let volumeHideTimer = null;
+      let lastVolumeSentAt = 0;
+
+      function hexToRgba(hex, alpha) {
+        if (typeof hex !== 'string') return `rgba(255, 71, 126, ${alpha})`;
+        const clean = hex.trim().replace('#', '');
+        const norm =
+          clean.length === 3
+            ? clean
+                .split('')
+                .map((c) => c + c)
+                .join('')
+            : clean;
+        if (!/^[0-9a-fA-F]{6}$/.test(norm)) return `rgba(255, 71, 126, ${alpha})`;
+        const r = parseInt(norm.slice(0, 2), 16);
+        const g = parseInt(norm.slice(2, 4), 16);
+        const b = parseInt(norm.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function applyTheme(theme) {
+        if (!theme || !theme.colors) return;
+        const c = theme.colors;
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty('--mp-bg', c.bg || '#0b0812');
+        rootStyle.setProperty('--mp-surface', c.surface || '#151022');
+        rootStyle.setProperty('--mp-surface-hover', c.surfaceHover || '#221a36');
+        rootStyle.setProperty('--mp-player-bar', c.playerBar || '#100c1c');
+        rootStyle.setProperty('--mp-accent', c.accent || '#ff477e');
+        rootStyle.setProperty('--mp-accent-2', c.accentSecondary || c.accent || '#ff9248');
+        rootStyle.setProperty('--mp-text', c.text || '#f8f4ff');
+        rootStyle.setProperty('--mp-muted', c.textMuted || '#a698c2');
+        rootStyle.setProperty('--mp-border', hexToRgba(c.accent || '#ff477e', 0.42));
+        rootStyle.setProperty('--mp-glow', hexToRgba(c.accent || '#ff477e', 0.28));
+      }
+
+      function formatClock(sec) {
+        const s = Math.max(0, Math.floor(Number(sec) || 0));
+        const mins = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${mins}:${String(rem).padStart(2, '0')}`;
+      }
+
+      function renderPlayIcon(isPlaying) {
+        while (playSvg.firstChild) playSvg.removeChild(playSvg.firstChild);
+        const ns = 'http://www.w3.org/2000/svg';
+        if (isPlaying) {
+          const r1 = document.createElementNS(ns, 'rect');
+          r1.setAttribute('x', '5');
+          r1.setAttribute('y', '4');
+          r1.setAttribute('width', '5');
+          r1.setAttribute('height', '16');
+          r1.setAttribute('rx', '1.4');
+          const r2 = document.createElementNS(ns, 'rect');
+          r2.setAttribute('x', '14');
+          r2.setAttribute('y', '4');
+          r2.setAttribute('width', '5');
+          r2.setAttribute('height', '16');
+          r2.setAttribute('rx', '1.4');
+          playSvg.appendChild(r1);
+          playSvg.appendChild(r2);
+        } else {
+          const poly = document.createElementNS(ns, 'polygon');
+          poly.setAttribute('points', '6 4 20 12 6 20 6 4');
+          playSvg.appendChild(poly);
+        }
+      }
+
+      function renderProgress() {
+        const dur = Number.isFinite(state.duration) && state.duration > 0 ? state.duration : 0;
+        let current = Number.isFinite(state.currentTime) ? state.currentTime : 0;
+        if (isDragging) {
+          current = dur * dragRatio;
+        } else if (state.isPlaying && dur > 0) {
+          const elapsedSinceUpdate = (Date.now() - state.updatedAt) / 1000;
+          current = Math.min(dur, Math.max(0, current + elapsedSinceUpdate));
+        }
+
+        const pct = dur > 0 ? Math.max(0, Math.min(100, (current / dur) * 100)) : 0;
+        progressFillEl.style.width = `${pct.toFixed(2)}%`;
+        elapsedEl.textContent = formatClock(current);
+        remainingEl.textContent = dur > 0 ? `-${formatClock(Math.max(0, dur - current))}` : '-0:00';
+      }
+
+      function drawSpeakerSvg(svgNode, effVol, isMuted) {
+        while (svgNode.firstChild) svgNode.removeChild(svgNode.firstChild);
+        const ns = 'http://www.w3.org/2000/svg';
+        const speaker = document.createElementNS(ns, 'polygon');
+        speaker.setAttribute('points', '11 5 6 9 2 9 2 15 6 15 11 19 11 5');
+        svgNode.appendChild(speaker);
+
+        if (isMuted || effVol === 0) {
+          const l1 = document.createElementNS(ns, 'line');
+          l1.setAttribute('x1', '22');
+          l1.setAttribute('y1', '9');
+          l1.setAttribute('x2', '16');
+          l1.setAttribute('y2', '15');
+          const l2 = document.createElementNS(ns, 'line');
+          l2.setAttribute('x1', '16');
+          l2.setAttribute('y1', '9');
+          l2.setAttribute('x2', '22');
+          l2.setAttribute('y2', '15');
+          svgNode.appendChild(l1);
+          svgNode.appendChild(l2);
+        } else {
+          const arc1 = document.createElementNS(ns, 'path');
+          arc1.setAttribute('d', 'M15.54 8.46a5 5 0 0 1 0 7.07');
+          svgNode.appendChild(arc1);
+          if (effVol > 50) {
+            const arc2 = document.createElementNS(ns, 'path');
+            arc2.setAttribute('d', 'M19.07 4.93a10 10 0 0 1 0 14.14');
+            svgNode.appendChild(arc2);
+          }
+        }
+      }
+
+      function renderVolume() {
+        const effVol = state.muted ? 0 : Math.max(0, Math.min(100, Math.round(state.volume)));
+        volumeFillEl.style.width = `${effVol}%`;
+        volumePctEl.textContent = `${effVol}%`;
+        volumeHitEl.setAttribute('aria-valuenow', String(effVol));
+        volumeHitEl.title = state.muted ? 'Muted' : `Volume: ${effVol}%`;
+        volToggleBtn.title = state.muted ? 'Volume (Muted)' : `Volume (${effVol}%)`;
+        muteBtn.classList.toggle('is-muted', Boolean(state.muted || effVol === 0));
+        muteBtn.title = state.muted || effVol === 0 ? 'Unmute' : 'Mute';
+        drawSpeakerSvg(muteSvg, effVol, state.muted);
+        drawSpeakerSvg(volToggleSvg, effVol, state.muted);
+      }
+
+      function clearVolumeHideTimer() {
+        if (volumeHideTimer) {
+          clearTimeout(volumeHideTimer);
+          volumeHideTimer = null;
+        }
+      }
+
+      function openVolumePopover() {
+        clearVolumeHideTimer();
+        volumePopoverEl.classList.add('is-open');
+        volToggleBtn.classList.add('is-on');
+      }
+
+      function closeVolumePopover() {
+        clearVolumeHideTimer();
+        volumePopoverEl.classList.remove('is-open');
+        volToggleBtn.classList.remove('is-on');
+      }
+
+      function scheduleVolumeAutoHide(delayMs = 1200) {
+        clearVolumeHideTimer();
+        if (!volumePopoverEl.classList.contains('is-open')) return;
+        volumeHideTimer = setTimeout(() => {
+          volumeHideTimer = null;
+          if (!isDraggingVolume && !isHoveringVolumePopover) {
+            closeVolumePopover();
+          }
+        }, delayMs);
+      }
+
+      function applyTrack(nextTrack) {
+        if (!nextTrack) return;
+        const incomingVol = Number.isFinite(nextTrack.volume)
+          ? Math.max(0, Math.min(100, Math.round(nextTrack.volume)))
+          : state.volume;
+        const incomingMuted =
+          typeof nextTrack.muted === 'boolean' ? nextTrack.muted : state.muted;
+        state = {
+          title: nextTrack.title || 'Wired Music',
+          artist: nextTrack.artist || 'Wired Music',
+          album: nextTrack.album || '',
+          thumbnail: nextTrack.thumbnail || '',
+          isPlaying: Boolean(nextTrack.isPlaying),
+          currentTime: Number.isFinite(nextTrack.currentTime) ? nextTrack.currentTime : 0,
+          duration: Number.isFinite(nextTrack.duration) ? nextTrack.duration : 0,
+          shuffle: Boolean(nextTrack.shuffle),
+          repeatMode: nextTrack.repeatMode || 'NONE',
+          volume: isDraggingVolume ? state.volume : incomingVol,
+          muted: isDraggingVolume ? state.muted : incomingMuted,
+          updatedAt: Date.now(),
+        };
+
+        titleEl.textContent = state.title;
+        const subtitle =
+          state.album && state.album.toLowerCase() !== state.title.toLowerCase()
+            ? `${state.artist} \u2014 ${state.album}`
+            : state.artist;
+        subEl.textContent = subtitle;
+
+        const artSrc = state.thumbnail || fallbackLogo;
+        if (artSrc && coverEl.src !== artSrc) {
+          coverEl.src = artSrc;
+        }
+        if (state.thumbnail) {
+          artBackdropEl.style.backgroundImage = `url("${state.thumbnail.replace(/"/g, '\\"')}")`;
+          artBackdropEl.style.opacity = '0.26';
+        } else {
+          artBackdropEl.style.backgroundImage = 'none';
+          artBackdropEl.style.opacity = '0';
+        }
+
+        renderPlayIcon(state.isPlaying);
+        shuffleBtn.classList.toggle('is-on', state.shuffle);
+        repeatBtn.classList.toggle('is-on', state.repeatMode === 'ALL' || state.repeatMode === 'ONE');
+        repeatBtn.classList.toggle('repeat-one', state.repeatMode === 'ONE');
+        renderProgress();
+        renderVolume();
+      }
+
+      function setPinned(pinned) {
+        pinBtn.classList.toggle('active', Boolean(pinned));
+        pinBtn.title = pinned ? 'Pinned on top (click to unpin)' : 'Pin always on top';
+      }
+
+      function computeRatioFromPointer(clientX) {
+        const rect = progressHitEl.getBoundingClientRect();
+        if (!rect.width) return 0;
+        return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      }
+
+      progressHitEl.addEventListener('pointerdown', (e) => {
+        if (!state.duration || state.duration <= 0) return;
+        isDragging = true;
+        progressHitEl.classList.add('dragging');
+        progressHitEl.setPointerCapture(e.pointerId);
+        dragRatio = computeRatioFromPointer(e.clientX);
+        renderProgress();
+      });
+
+      progressHitEl.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        dragRatio = computeRatioFromPointer(e.clientX);
+        renderProgress();
+      });
+
+      function finishDrag(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        progressHitEl.classList.remove('dragging');
+        try {
+          progressHitEl.releasePointerCapture(e.pointerId);
+        } catch (_err) {}
+        if (state.duration > 0) {
+          const seekSec = Math.round(state.duration * dragRatio * 10) / 10;
+          state.currentTime = seekSec;
+          state.updatedAt = Date.now();
+          renderProgress();
+          window.wmMini.sendControl('seek', seekSec);
+        }
+      }
+
+      progressHitEl.addEventListener('pointerup', finishDrag);
+      progressHitEl.addEventListener('pointercancel', finishDrag);
+
+      function computeVolumeFromPointer(clientX) {
+        const rect = volumeHitEl.getBoundingClientRect();
+        if (!rect.width) return 100;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        return Math.round(ratio * 100);
+      }
+
+      function applyLocalVolume(vol, forceSend) {
+        const clamped = Math.max(0, Math.min(100, Math.round(vol)));
+        state.volume = clamped;
+        state.muted = clamped === 0;
+        renderVolume();
+        const now = Date.now();
+        if (forceSend || now - lastVolumeSentAt >= 45) {
+          lastVolumeSentAt = now;
+          window.wmMini.sendControl('volume', clamped);
+        }
+      }
+
+      volumeHitEl.addEventListener('pointerdown', (e) => {
+        isDraggingVolume = true;
+        clearVolumeHideTimer();
+        volumeHitEl.classList.add('dragging');
+        volumeHitEl.setPointerCapture(e.pointerId);
+        applyLocalVolume(computeVolumeFromPointer(e.clientX), true);
+      });
+
+      volumeHitEl.addEventListener('pointermove', (e) => {
+        if (!isDraggingVolume) return;
+        applyLocalVolume(computeVolumeFromPointer(e.clientX), false);
+      });
+
+      function finishVolumeDrag(e) {
+        if (!isDraggingVolume) return;
+        isDraggingVolume = false;
+        volumeHitEl.classList.remove('dragging');
+        try {
+          volumeHitEl.releasePointerCapture(e.pointerId);
+        } catch (_err) {}
+        applyLocalVolume(computeVolumeFromPointer(e.clientX), true);
+        scheduleVolumeAutoHide(1200);
+      }
+
+      volumeHitEl.addEventListener('pointerup', finishVolumeDrag);
+      volumeHitEl.addEventListener('pointercancel', finishVolumeDrag);
+
+      volumePopoverEl.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const base = state.muted ? 0 : state.volume;
+          const delta = e.deltaY < 0 ? 5 : -5;
+          applyLocalVolume(base + delta, true);
+          scheduleVolumeAutoHide(1200);
+        },
+        { passive: false }
+      );
+
+      volumePopoverEl.addEventListener('pointerenter', () => {
+        isHoveringVolumePopover = true;
+        clearVolumeHideTimer();
+      });
+
+      volumePopoverEl.addEventListener('pointerleave', () => {
+        isHoveringVolumePopover = false;
+        if (!isDraggingVolume) {
+          scheduleVolumeAutoHide(450);
+        }
+      });
+
+      volToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (volumePopoverEl.classList.contains('is-open')) {
+          closeVolumePopover();
+        } else {
+          openVolumePopover();
+        }
+      });
+
+      muteBtn.addEventListener('click', () => {
+        state.muted = !state.muted;
+        renderVolume();
+        window.wmMini.sendControl('toggle-mute');
+        scheduleVolumeAutoHide(1200);
+      });
+
+      document.addEventListener('pointerdown', (e) => {
+        if (!volumePopoverEl.classList.contains('is-open')) return;
+        if (!volumePopoverEl.contains(e.target) && !volToggleBtn.contains(e.target)) {
+          closeVolumePopover();
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (volumePopoverEl.classList.contains('is-open')) {
+            e.preventDefault();
+            e.stopPropagation();
+            closeVolumePopover();
+          } else {
+            window.wmMini.sendControl('expand');
+          }
+        }
+      });
+
+      renderVolume();
+
+      shuffleBtn.addEventListener('click', () => window.wmMini.sendControl('shuffle'));
+      prevBtn.addEventListener('click', () => window.wmMini.sendControl('prev'));
+      playBtn.addEventListener('click', () => window.wmMini.sendControl('play-pause'));
+      nextBtn.addEventListener('click', () => window.wmMini.sendControl('next'));
+      repeatBtn.addEventListener('click', () => window.wmMini.sendControl('repeat'));
+      pinBtn.addEventListener('click', () => window.wmMini.sendControl('toggle-pin'));
+      expandBtn.addEventListener('click', () => window.wmMini.sendControl('expand'));
+      coverWrapEl.addEventListener('click', () => window.wmMini.sendControl('expand'));
+      closeBtn.addEventListener('click', () => window.wmMini.sendControl('close'));
+
+      setInterval(() => {
+        if (!isDragging && state.isPlaying && state.duration > 0) {
+          renderProgress();
+        }
+      }, 250);
+
+      window.wmMini.onTrackUpdate(applyTrack);
+      window.wmMini.onThemeUpdate(applyTheme);
+      window.wmMini.onPinUpdate(setPinned);
+
+      window.wmMini
+        .getInitialState()
+        .then((init) => {
+          if (!init) return;
+          if (init.logoDataUrl) {
+            fallbackLogo = init.logoDataUrl;
+            brandMarkEl.src = init.logoDataUrl;
+            if (!coverEl.src) coverEl.src = init.logoDataUrl;
+          }
+          if (init.theme) applyTheme(init.theme);
+          setPinned(init.pinned !== false);
+          if (init.track) applyTrack(init.track);
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>

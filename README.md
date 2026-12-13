@@ -62,11 +62,14 @@ Wired Music lets you restyle every part of the player without touching external 
 ### Seamless 3-Layer Ad-Blocker
 Built-in ad blocking strips ad metadata from player/browse payloads, blocks ad network and telemetry requests, and handles fallback skipping smoothly across both music tracks and podcasts.
 
+### Floating Mini Player
+Switch between the full window and an always-on-top rounded Mini Player styled dynamically with your active theme, complete with interactive seek scrubber, shuffle/repeat/transport controls, and an auto-hiding volume slider popover — toggled from the bottom player bar or `Ctrl + Shift + M`.
+
 ### Discord Rich Presence
 Broadcasts **Listening to Wired Music** to your Discord profile with live track title, artist, album art, progress timestamps, pause state, a **Wired Music** button that opens the track directly in Wired Music, and automatic reconnect — editable anytime under **Settings → Discord RPC**.
 
 ### In-App Auto-Updater
-Automatically checks GitHub Releases on launch, notifies you in the navbar when a newer version is published, shows live download progress, and launches the updated installer from **Settings → Updates**.
+Automatically checks GitHub Releases on launch, notifies you with a top-right update popup when a newer version is published, shows live download progress, and launches the updated installer from **Settings → Updates**.
 
 ### Uninterrupted Listening
 Automatically dismisses YouTube Music's idle *"Video paused. Continue watching?"* prompts so mixes and playlists keep playing nonstop.
@@ -109,6 +112,7 @@ Automatically dismisses YouTube Music's idle *"Video paused. Continue watching?"
 | Shortcut | Action |
 | :--- | :--- |
 | `Ctrl + Shift + T` | Open / close **Wired Music Settings** |
+| `Ctrl + Shift + M` | Switch between **Wired Music** and the **Floating Mini Player** |
 | `Alt` | Toggle the top application menu (`Wired Music`, `Edit`, `View`, `Themes`) |
 
 <br />

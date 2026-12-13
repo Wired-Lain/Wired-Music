@@ -502,6 +502,8 @@ function getMainWorldTrackBridgeScript() {
       let playerState = null;
       let currentTime = null;
       let duration = null;
+      let volume = null;
+      let muted = null;
       let isAd = false;
 
       try {
@@ -536,6 +538,13 @@ function getMainWorldTrackBridgeScript() {
             const dur = player.getDuration();
             if (Number.isFinite(dur) && dur > 0) duration = dur;
           }
+          if (typeof player.getVolume === 'function') {
+            const vol = player.getVolume();
+            if (Number.isFinite(vol)) volume = Math.max(0, Math.min(100, Math.round(vol)));
+          }
+          if (typeof player.isMuted === 'function') {
+            muted = Boolean(player.isMuted());
+          }
         }
       } catch (_e) {}
 
@@ -545,6 +554,8 @@ function getMainWorldTrackBridgeScript() {
         playerState,
         currentTime,
         duration,
+        volume,
+        muted,
         isAd,
       };
     }
@@ -584,6 +595,58 @@ function getMainWorldTrackBridgeScript() {
 
     window.addEventListener('wm-request-track-sync', () => {
       publishSnapshot();
+    });
+
+    window.addEventListener('message', (event) => {
+      if (
+        event.source === window &&
+        event.data &&
+        event.data.source === 'wired-music-player-cmd'
+      ) {
+        const action = event.data.action;
+        const player =
+          document.getElementById('movie_player') ||
+          document.querySelector('.html5-video-player');
+        const video = document.querySelector('video');
+
+        try {
+          if (action === 'seek') {
+            const sec = Number(event.data.seconds);
+            if (!Number.isFinite(sec) || sec < 0) return;
+            if (player && typeof player.seekTo === 'function') {
+              player.seekTo(sec, true);
+            } else if (video) {
+              video.currentTime = sec;
+            }
+            publishSnapshot();
+          } else if (action === 'volume') {
+            const vol = Math.max(0, Math.min(100, Math.round(Number(event.data.volume))));
+            if (!Number.isFinite(vol)) return;
+            if (player && typeof player.setVolume === 'function') {
+              player.setVolume(vol);
+              if (vol > 0 && typeof player.isMuted === 'function' && player.isMuted() && typeof player.unMute === 'function') {
+                player.unMute();
+              }
+            }
+            if (video) {
+              video.volume = vol / 100;
+              if (vol > 0) video.muted = false;
+            }
+            publishSnapshot();
+          } else if (action === 'toggle-mute') {
+            if (player && typeof player.isMuted === 'function') {
+              if (player.isMuted()) {
+                if (typeof player.unMute === 'function') player.unMute();
+              } else if (typeof player.mute === 'function') {
+                player.mute();
+              }
+            } else if (video) {
+              video.muted = !video.muted;
+            }
+            publishSnapshot();
+          }
+        } catch (_e) {}
+      }
     });
 
     setInterval(() => {

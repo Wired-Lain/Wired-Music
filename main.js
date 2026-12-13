@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, Menu, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, session, Menu, dialog, shell, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const {
@@ -29,6 +29,11 @@ if (process.platform === 'win32') {
 }
 
 let mainWindow;
+let miniPlayerWindow = null;
+let miniPlayerPinned = true;
+let miniPlayerLastBounds = null;
+let latestTrackState = null;
+let isQuitting = false;
 let themeStore;
 let rpcManager;
 let appUpdater;
@@ -241,6 +246,9 @@ function applyThemeCSS(theme) {
         themeCssKeys.push(newKey);
       }
       mainWindow.setBackgroundColor(normalized.colors.bg);
+      if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+        miniPlayerWindow.webContents.send('mini-player:theme', normalized);
+      }
     } catch (err) {
       console.error('Failed to inject theme CSS:', err);
     }
@@ -320,6 +328,12 @@ function rebuildAppMenu() {
     {
       label: 'View',
       submenu: [
+        {
+          label: 'Toggle Mini Player',
+          accelerator: 'CmdOrCtrl+Shift+M',
+          click: () => toggleMiniPlayer(),
+        },
+        { type: 'separator' },
         { role: 'resetZoom' },
         { role: 'zoomIn' },
         { role: 'zoomOut' },
@@ -336,10 +350,169 @@ function rebuildAppMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+function restoreMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function sendMiniPlayerOpenState(isOpen) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('mini-player:open-changed', Boolean(isOpen));
+  }
+}
+
+function closeMiniPlayer() {
+  if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+    miniPlayerWindow.close();
+  }
+  miniPlayerWindow = null;
+}
+
+function openMiniPlayer() {
+  if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+    if (miniPlayerWindow.isMinimized()) miniPlayerWindow.restore();
+    miniPlayerWindow.show();
+    miniPlayerWindow.focus();
+    if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
+      mainWindow.hide();
+    }
+    sendMiniPlayerOpenState(true);
+    return;
+  }
+
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const winW = 448;
+  const winH = 168;
+  const posX =
+    miniPlayerLastBounds && Number.isFinite(miniPlayerLastBounds.x)
+      ? miniPlayerLastBounds.x
+      : workArea.x + workArea.width - winW - 20;
+  const posY =
+    miniPlayerLastBounds && Number.isFinite(miniPlayerLastBounds.y)
+      ? miniPlayerLastBounds.y
+      : workArea.y + workArea.height - winH - 20;
+
+  miniPlayerWindow = new BrowserWindow({
+    width: winW,
+    height: winH,
+    x: posX,
+    y: posY,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    skipTaskbar: false,
+    alwaysOnTop: miniPlayerPinned,
+    hasShadow: false,
+    backgroundColor: '#00000000',
+    title: 'Wired Music Mini Player',
+    icon: path.join(__dirname, 'assets', 'icon.ico'),
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      preload: path.join(__dirname, 'src', 'miniPlayerPreload.js'),
+    },
+  });
+
+  miniPlayerWindow.loadFile(path.join(__dirname, 'src', 'miniPlayer.html'));
+
+  miniPlayerWindow.webContents.on('before-input-event', (event, input) => {
+    if (
+      input.type === 'keyDown' &&
+      (input.control || input.meta) &&
+      input.shift &&
+      input.key.toLowerCase() === 'm'
+    ) {
+      event.preventDefault();
+      restoreMainWindow();
+      closeMiniPlayer();
+    }
+  });
+
+  miniPlayerWindow.on('moved', () => {
+    if (!miniPlayerWindow || miniPlayerWindow.isDestroyed()) return;
+    const b = miniPlayerWindow.getBounds();
+    miniPlayerLastBounds = { x: b.x, y: b.y };
+  });
+
+  miniPlayerWindow.on('closed', () => {
+    miniPlayerWindow = null;
+    sendMiniPlayerOpenState(false);
+    if (!isQuitting && mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+      restoreMainWindow();
+    }
+  });
+
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.hide();
+  }
+  sendMiniPlayerOpenState(true);
+}
+
+function toggleMiniPlayer() {
+  if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+    restoreMainWindow();
+    closeMiniPlayer();
+  } else {
+    openMiniPlayer();
+  }
+}
+
 function registerIpcHandlers() {
   ipcMain.on('song-change', (_event, data) => {
+    if (data && data.title) {
+      latestTrackState = data;
+      if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+        miniPlayerWindow.webContents.send('mini-player:track', data);
+      }
+    }
     if (rpcManager) {
       rpcManager.updateTrack(data);
+    }
+  });
+
+  ipcMain.handle('mini-player:toggle', () => {
+    toggleMiniPlayer();
+    return { open: Boolean(miniPlayerWindow && !miniPlayerWindow.isDestroyed()) };
+  });
+
+  ipcMain.handle('mini-player:get-state', () => ({
+    track: latestTrackState,
+    theme: getActiveTheme(themeStore),
+    logoDataUrl,
+    pinned: miniPlayerPinned,
+  }));
+
+  ipcMain.on('mini-player:track-state', (_event, data) => {
+    if (!data || !data.title) return;
+    latestTrackState = data;
+    if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+      miniPlayerWindow.webContents.send('mini-player:track', data);
+    }
+  });
+
+  ipcMain.on('mini-player:control', (_event, payload) => {
+    if (!payload || !payload.action) return;
+    if (payload.action === 'close' || payload.action === 'expand') {
+      restoreMainWindow();
+      closeMiniPlayer();
+      return;
+    }
+    if (payload.action === 'toggle-pin') {
+      miniPlayerPinned = !miniPlayerPinned;
+      if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+        miniPlayerWindow.setAlwaysOnTop(miniPlayerPinned);
+        miniPlayerWindow.webContents.send('mini-player:pin-state', miniPlayerPinned);
+      }
+      return;
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('player:control', payload);
     }
   });
 
@@ -591,6 +764,7 @@ async function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      backgroundThrottling: false,
       preload: path.join(__dirname, 'preload.js'),
       session: ses,
     },
@@ -606,6 +780,10 @@ async function createWindow() {
     mainWindow.setTitle(renamed);
   });
 
+  mainWindow.on('closed', () => {
+    closeMiniPlayer();
+  });
+
   mainWindow.webContents.on('before-input-event', (event, input) => {
     if (
       input.type === 'keyDown' &&
@@ -615,6 +793,14 @@ async function createWindow() {
     ) {
       event.preventDefault();
       mainWindow.webContents.send('themes:toggle-studio');
+    } else if (
+      input.type === 'keyDown' &&
+      (input.control || input.meta) &&
+      input.shift &&
+      input.key.toLowerCase() === 'm'
+    ) {
+      event.preventDefault();
+      toggleMiniPlayer();
     }
   });
 
@@ -724,6 +910,7 @@ if (!gotTheLock) {
 }
 
 app.on('before-quit', () => {
+  isQuitting = true;
   if (rpcManager) {
     rpcManager.destroy();
   }
