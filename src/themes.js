@@ -317,10 +317,24 @@ function generateThemeCSS(themeInput) {
         scrollbar-width: thin;
       }
       ytmusic-chip-cloud-renderer #chips {
-        scrollbar-width: none !important;
+        padding-bottom: 6px !important;
+        scrollbar-width: thin !important;
+        scrollbar-color: rgba(255, 255, 255, 0.28) transparent !important;
       }
       ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar {
-        display: none !important;
+        display: block !important;
+        height: 6px !important;
+      }
+      ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-track {
+        background: transparent !important;
+      }
+      ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.28) !important;
+        border-radius: 999px !important;
+        border: none !important;
+      }
+      ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.5) !important;
       }
     `;
   }
@@ -525,12 +539,26 @@ function generateThemeCSS(themeInput) {
       ) !important;
     }
 
-    /* Clean hidden horizontal scrollbar on mood chip bar */
+    /* Sleek thin horizontal scrollbar on mood & queue chip bars */
     ytmusic-chip-cloud-renderer #chips {
-      scrollbar-width: none !important;
+      padding-bottom: 6px !important;
+      scrollbar-width: thin !important;
+      scrollbar-color: ${hexToRgba(c.accent, 0.45)} transparent !important;
     }
     ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar {
-      display: none !important;
+      display: block !important;
+      height: 6px !important;
+    }
+    ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-track {
+      background: transparent !important;
+    }
+    ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-thumb {
+      background: ${hexToRgba(c.accent, 0.45)} !important;
+      border-radius: 999px !important;
+      border: none !important;
+    }
+    ytmusic-chip-cloud-renderer #chips::-webkit-scrollbar-thumb:hover {
+      background: ${hexToRgba(c.accent, 0.72)} !important;
     }
 
     /* Top Nav Bar */
