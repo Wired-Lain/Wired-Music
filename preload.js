@@ -427,7 +427,13 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         }),
       ];
     } else if (shouldShowDownloading) {
-      const pct = Math.max(0, Math.min(100, Math.round(updaterState.progress || 0)));
+      const pct = Math.max(
+        0,
+        Math.min(
+          100,
+          Math.round(updaterState.downloadProgress ?? updaterState.progress ?? 0)
+        )
+      );
       titleText = 'Downloading Update';
       msgText = `Downloading Wired Music v${ver}... ${pct}%`;
       onDismiss = () => {
@@ -623,7 +629,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         makeMenuItem(
           createDiscordSvg(),
           'Discord RPC',
-          'Rich Presence status & Application ID',
+          'Rich Presence status & live track',
           el('span', { className: `wm-settings-status-dot ${rpcDotClass}` }),
           () => {
             activeTab = 'rpc';
@@ -1145,7 +1151,6 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         const nextEnabled = e.target.checked;
         rpcState = (await ipcRenderer.invoke('rpc:update-config', {
           enabled: nextEnabled,
-          clientId: rpcDraftClientId !== null ? rpcDraftClientId : rpcState.clientId,
         })) || rpcState;
         showToast(nextEnabled ? 'Discord RPC enabled' : 'Discord RPC disabled');
         renderStudio();
@@ -1161,9 +1166,21 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
             badgeText,
           ]),
         ]),
-        el('label', { className: 'wm-toggle-label' }, [
-          enableCheckbox,
-          'Enable Discord RPC',
+        el('div', { className: 'wm-rpc-row', style: { gap: '12px' } }, [
+          el('label', { className: 'wm-toggle-label' }, [
+            enableCheckbox,
+            'Enable Discord RPC',
+          ]),
+          el('button', {
+            type: 'button',
+            className: 'wm-btn',
+            textContent: 'Reconnect Now',
+            onClick: async () => {
+              rpcState = (await ipcRenderer.invoke('rpc:reconnect')) || rpcState;
+              showToast('Reconnecting to Discord...');
+              renderStudio();
+            },
+          }),
         ]),
       ]),
       rpcState.lastError
@@ -1171,56 +1188,6 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         : null,
     ]);
     container.appendChild(statusCard);
-
-    const clientIdVal =
-      rpcDraftClientId !== null ? rpcDraftClientId : rpcState.clientId || '';
-    const clientIdInput = el('input', {
-      type: 'text',
-      className: 'wm-input',
-      value: clientIdVal,
-      placeholder: 'Discord Application ID (e.g. 1581683765342765068)',
-      onInput: (e) => {
-        rpcDraftClientId = e.target.value;
-      },
-    });
-
-    const configCard = el('div', { className: 'wm-rpc-card' }, [
-      el('div', { className: 'wm-field', style: { marginBottom: '0' } }, [
-        el('label', {
-          className: 'wm-field-label',
-          textContent: 'Discord Application ID (Client ID)',
-        }),
-        clientIdInput,
-      ]),
-      el('div', { className: 'wm-rpc-row', style: { justifyContent: 'flex-start' } }, [
-        el('button', {
-          type: 'button',
-          className: 'wm-btn wm-btn-primary',
-          textContent: 'Save & Reconnect',
-          onClick: async () => {
-            const nextId = (clientIdInput.value || '').trim();
-            rpcDraftClientId = null;
-            rpcState = (await ipcRenderer.invoke('rpc:update-config', {
-              enabled: rpcState.enabled,
-              clientId: nextId,
-            })) || rpcState;
-            showToast('Discord RPC configuration updated');
-            renderStudio();
-          },
-        }),
-        el('button', {
-          type: 'button',
-          className: 'wm-btn',
-          textContent: 'Reconnect Now',
-          onClick: async () => {
-            rpcState = (await ipcRenderer.invoke('rpc:reconnect')) || rpcState;
-            showToast('Reconnecting to Discord...');
-            renderStudio();
-          },
-        }),
-      ]),
-    ]);
-    container.appendChild(configCard);
 
     const track = rpcState.currentTrack;
     const trackCard = el('div', { className: 'wm-rpc-card' }, [
