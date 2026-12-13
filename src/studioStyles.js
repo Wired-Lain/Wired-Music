@@ -121,6 +121,9 @@ function getBrandingAndStudioCSS() {
       transition: all 0.18s ease !important;
       outline: none !important;
       flex-shrink: 0 !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      vertical-align: middle !important;
     }
 
     .wm-theme-trigger-btn:hover {
@@ -777,6 +780,9 @@ function getBrandingAndStudioCSS() {
       transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease !important;
       outline: none !important;
       flex-shrink: 0 !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      vertical-align: middle !important;
     }
 
     .wm-mini-player-btn:hover {

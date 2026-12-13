@@ -335,43 +335,76 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     }
   }
 
-  function injectMiniPlayerButton() {
-    const controls =
-      document.querySelector('ytmusic-player-bar .right-controls-buttons') ||
-      document.querySelector('ytmusic-player-bar .right-controls');
-    if (!controls) return;
+  function findPlayerExpandWrapper(bar) {
+    const expandTarget =
+      bar.querySelector('.toggle-player-page-button') ||
+      bar.querySelector('[class*="toggle-player-page"], [class*="toggle-player"]') ||
+      bar.querySelector(
+        'button[aria-label*="player page" i], button[aria-label*="Open player" i], button[aria-label*="Close player" i], tp-yt-paper-icon-button[aria-label*="player" i], [title*="player page" i], [title*="Open player" i], [title*="Close player" i]'
+      );
+    if (!expandTarget || !expandTarget.parentElement) return null;
+    const wrapper = expandTarget.closest(
+      'yt-icon-button, tp-yt-paper-icon-button, yt-button-shape'
+    );
+    if (wrapper && bar.contains(wrapper) && wrapper.parentElement) {
+      return wrapper;
+    }
+    return expandTarget;
+  }
 
-    if (!controls.querySelector('.wm-mini-player-btn')) {
-      const btn = el(
-        'div',
-        {
-          role: 'button',
-          tabindex: '0',
-          className: `wm-mini-player-btn${miniPlayerOpen ? ' wm-active' : ''}`,
-          title: 'Open Mini Player (Ctrl+Shift+M)',
-          'aria-label': 'Toggle Wired Music Mini Player',
-          onClick: (e) => {
+  function injectMiniPlayerButton() {
+    const bar = document.querySelector('ytmusic-player-bar');
+    if (!bar) return;
+
+    if (bar.querySelector('.wm-mini-player-btn')) {
+      syncMiniPlayerButtonState();
+      return;
+    }
+
+    const expandWrapper = findPlayerExpandWrapper(bar);
+    const fallbackContainer =
+      bar.querySelector('.right-controls-buttons') ||
+      bar.querySelector('.right-controls') ||
+      (() => {
+        const volEl = bar.querySelector(
+          '.volume, tp-yt-paper-icon-button[aria-label*="Mute" i], button[aria-label*="Mute" i], button[aria-label*="Volume" i]'
+        );
+        const parentDiv = volEl ? volEl.closest('div') : null;
+        return parentDiv && bar.contains(parentDiv) ? parentDiv : null;
+      })();
+
+    const targetParent =
+      (expandWrapper && expandWrapper.parentElement) || fallbackContainer;
+    if (!targetParent) return;
+
+    const btn = el(
+      'div',
+      {
+        role: 'button',
+        tabindex: '0',
+        className: `wm-mini-player-btn${miniPlayerOpen ? ' wm-active' : ''}`,
+        title: 'Open Mini Player (Ctrl+Shift+M)',
+        'aria-label': 'Toggle Wired Music Mini Player',
+        onClick: (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          ipcRenderer.invoke('mini-player:toggle').catch(() => {});
+        },
+        onKeydown: (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             e.stopPropagation();
             ipcRenderer.invoke('mini-player:toggle').catch(() => {});
-          },
-          onKeydown: (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              e.stopPropagation();
-              ipcRenderer.invoke('mini-player:toggle').catch(() => {});
-            }
-          },
+          }
         },
-        [createMiniPlayerSvg()]
-      );
+      },
+      [createMiniPlayerSvg()]
+    );
 
-      const expandBtn = controls.querySelector('.toggle-player-page-button');
-      if (expandBtn) {
-        controls.insertBefore(btn, expandBtn);
-      } else {
-        controls.appendChild(btn);
-      }
+    if (expandWrapper && expandWrapper.parentElement === targetParent) {
+      targetParent.insertBefore(btn, expandWrapper);
+    } else {
+      targetParent.appendChild(btn);
     }
     syncMiniPlayerButtonState();
   }
@@ -651,6 +684,15 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
           () => {
             activeTab = 'rpc';
             openStudio();
+          }
+        ),
+        makeMenuItem(
+          createMiniPlayerSvg(),
+          'Mini Player',
+          'Float compact player (Ctrl+Shift+M)',
+          null,
+          () => {
+            ipcRenderer.invoke('mini-player:toggle').catch(() => {});
           }
         ),
         makeMenuItem(
@@ -1695,11 +1737,26 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     }
   });
 
+  function findBarControl(bar, selectors) {
+    if (!bar) return null;
+    for (const sel of selectors) {
+      const found = bar.querySelector(sel);
+      if (found) return found;
+    }
+    return null;
+  }
+
   ipcRenderer.on('player:control', (_event, payload) => {
     if (!payload || !payload.action) return;
     const bar = document.querySelector('ytmusic-player-bar');
     if (payload.action === 'play-pause') {
-      const btn = bar && bar.querySelector('#play-pause-button');
+      const btn = findBarControl(bar, [
+        '#play-pause-button',
+        'button[aria-label="Play" i]',
+        'button[aria-label="Pause" i]',
+        '[title="Play" i]',
+        '[title="Pause" i]',
+      ]);
       if (btn) {
         btn.click();
       } else {
@@ -1710,16 +1767,32 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         }
       }
     } else if (payload.action === 'prev') {
-      const btn = bar && bar.querySelector('.previous-button');
+      const btn = findBarControl(bar, [
+        '.previous-button',
+        'button[aria-label*="Previous" i]',
+        '[title*="Previous" i]',
+      ]);
       if (btn) btn.click();
     } else if (payload.action === 'next') {
-      const btn = bar && bar.querySelector('.next-button');
+      const btn = findBarControl(bar, [
+        '.next-button',
+        'button[aria-label*="Next" i]',
+        '[title*="Next" i]',
+      ]);
       if (btn) btn.click();
     } else if (payload.action === 'shuffle') {
-      const btn = bar && bar.querySelector('.shuffle');
+      const btn = findBarControl(bar, [
+        '.shuffle',
+        'button[aria-label*="Shuffle" i]',
+        '[title*="Shuffle" i]',
+      ]);
       if (btn) btn.click();
     } else if (payload.action === 'repeat') {
-      const btn = bar && bar.querySelector('.repeat');
+      const btn = findBarControl(bar, [
+        '.repeat',
+        'button[aria-label*="Repeat" i]',
+        '[title*="Repeat" i]',
+      ]);
       if (btn) btn.click();
     } else if (payload.action === 'seek') {
       window.postMessage(
@@ -1933,7 +2006,11 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
 
     const video = document.querySelector('video');
     const barEl = document.querySelector('ytmusic-player-bar');
-    const shuffleBtnEl = barEl && barEl.querySelector('.shuffle');
+    const shuffleBtnEl = findBarControl(barEl, [
+      '.shuffle',
+      'button[aria-label*="Shuffle" i]',
+      '[title*="Shuffle" i]',
+    ]);
     const shuffle = Boolean(
       (barEl && barEl.hasAttribute('shuffle-on')) ||
         (shuffleBtnEl &&
@@ -1946,7 +2023,11 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       if (attrMode === 'ONE' || attrMode === 'ALL' || attrMode === 'NONE') {
         repeatMode = attrMode;
       } else {
-        const repeatBtnEl = barEl.querySelector('.repeat');
+        const repeatBtnEl = findBarControl(barEl, [
+          '.repeat',
+          'button[aria-label*="Repeat" i]',
+          '[title*="Repeat" i]',
+        ]);
         const repeatLbl = (
           (repeatBtnEl &&
             (repeatBtnEl.getAttribute('aria-label') || repeatBtnEl.getAttribute('title'))) ||
