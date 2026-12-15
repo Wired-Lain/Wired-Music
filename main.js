@@ -22,6 +22,7 @@ const {
 } = require('./src/discordRpc');
 const { AppUpdater, GITHUB_REPO_URL } = require('./src/updater');
 const { WiredCastManager } = require('./src/caster');
+const { getChangelogForVersion, shouldShowChangelog } = require('./src/changelog');
 
 const MINI_PLAYER_SIZES = {
   compact: { width: 448, height: 168 },
@@ -51,6 +52,7 @@ let cssQueue = Promise.resolve();
 let logoDataUrl = '';
 let pendingDeepLink = null;
 let pendingAutoplayVideoId = null;
+let changelogShownThisSession = false;
 
 const VIDEO_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
 
@@ -312,6 +314,14 @@ function rebuildAppMenu() {
             }
           },
         },
+        {
+          label: "What's New...",
+          click: () => {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('changelog:open');
+            }
+          },
+        },
         { type: 'separator' },
         { role: 'reload' },
         { role: 'forceReload' },
@@ -396,6 +406,24 @@ function saveWiredPrefs(userDataPath, patch) {
     const next = { ...existing, ...patch };
     fs.writeFileSync(getPrefsPath(userDataPath), JSON.stringify(next, null, 2), 'utf8');
   } catch (_err) {}
+}
+
+function buildChangelogPayload(forceShow = false) {
+  const currentVersion = app.getVersion();
+  const prefs = loadWiredPrefs(app.getPath('userData'));
+  const lastSeenVersion =
+    typeof prefs.lastSeenChangelogVersion === 'string'
+      ? prefs.lastSeenChangelogVersion.trim()
+      : '';
+  const shouldShow =
+    forceShow || (!changelogShownThisSession && shouldShowChangelog(currentVersion, lastSeenVersion));
+  return {
+    shouldShow,
+    currentVersion,
+    previousVersion: lastSeenVersion,
+    entry: getChangelogForVersion(currentVersion),
+    releasesUrl: `${GITHUB_REPO_URL}/releases`,
+  };
 }
 
 function clampBoundsToWorkArea(x, y, width, height) {
@@ -584,6 +612,22 @@ function toggleMiniPlayer() {
 }
 
 function registerIpcHandlers() {
+  const syncConnectedCastTrack = (data) => {
+    if (!castManager || castManager.state !== 'connected' || !data) return;
+    if (
+      data.videoId &&
+      (!castManager.currentTrack || castManager.currentTrack.videoId !== data.videoId)
+    ) {
+      castManager.loadTrack(data).catch(() => {});
+    } else if (
+      data.videoId &&
+      castManager.currentTrack &&
+      castManager.currentTrack.videoId === data.videoId
+    ) {
+      castManager.syncCurrentTrackState(data);
+    }
+  };
+
   ipcMain.on('song-change', (_event, data) => {
     if (data && data.title) {
       latestTrackState = data;
@@ -591,18 +635,13 @@ function registerIpcHandlers() {
         miniPlayerWindow.webContents.send('mini-player:track', data);
       }
     }
+    if (castManager && data && data.videoId) {
+      castManager.updateTrackStreamHints(data);
+    }
     if (rpcManager) {
       rpcManager.updateTrack(data);
     }
-    if (
-      castManager &&
-      castManager.state === 'connected' &&
-      data &&
-      data.videoId &&
-      (!castManager.currentTrack || castManager.currentTrack.videoId !== data.videoId)
-    ) {
-      castManager.loadTrack(data).catch(() => {});
-    }
+    syncConnectedCastTrack(data);
   });
 
   ipcMain.handle('mini-player:toggle', () => {
@@ -648,9 +687,13 @@ function registerIpcHandlers() {
   ipcMain.on('mini-player:track-state', (_event, data) => {
     if (!data || !data.title) return;
     latestTrackState = data;
+    if (castManager && data.videoId) {
+      castManager.updateTrackStreamHints(data);
+    }
     if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
       miniPlayerWindow.webContents.send('mini-player:track', data);
     }
+    syncConnectedCastTrack(data);
   });
 
   ipcMain.on('mini-player:control', (_event, payload) => {
@@ -681,22 +724,46 @@ function registerIpcHandlers() {
     return castManager ? castManager.getState() : null;
   });
 
-  ipcMain.handle('cast:connect-device', async (_event, deviceId) => {
-    if (!castManager) return null;
-    const state = await castManager.connectDevice(deviceId, latestTrackState);
-    if (state && state.state === 'connected' && mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('player:control', { action: 'pause-local' });
+  const resolveCastTrackPayload = (payload) => {
+    const rawTrack = payload && typeof payload === 'object' && payload.track ? payload.track : null;
+    let track =
+      rawTrack && rawTrack.videoId
+        ? rawTrack
+        : rawTrack && latestTrackState && latestTrackState.videoId
+          ? { ...latestTrackState, ...rawTrack, videoId: latestTrackState.videoId }
+          : latestTrackState || rawTrack;
+    if (track && latestTrackState && track.videoId && track.videoId === latestTrackState.videoId) {
+      track = {
+        ...track,
+        streamGoogId: track.streamGoogId || latestTrackState.streamGoogId || '',
+        streamAudioClens:
+          Array.isArray(track.streamAudioClens) && track.streamAudioClens.length > 0
+            ? track.streamAudioClens
+            : latestTrackState.streamAudioClens || [],
+      };
     }
-    return state;
+    if (track && track.title && track.videoId) latestTrackState = track;
+    return track;
+  };
+
+  ipcMain.on('cast:playback-event', (_event, evt) => {
+    if (castManager && evt) {
+      castManager.syncPlaybackEvent(evt);
+    }
   });
 
-  ipcMain.handle('cast:pair-tv-code', async (_event, code) => {
+  ipcMain.handle('cast:connect-device', async (_event, payload) => {
     if (!castManager) return null;
-    const state = await castManager.pairWithTvCode(code, latestTrackState);
-    if (state && state.state === 'connected' && mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('player:control', { action: 'pause-local' });
-    }
-    return state;
+    const deviceId = typeof payload === 'string' ? payload : payload && payload.deviceId;
+    const track = resolveCastTrackPayload(payload);
+    return castManager.connectDevice(deviceId, track);
+  });
+
+  ipcMain.handle('cast:pair-tv-code', async (_event, payload) => {
+    if (!castManager) return null;
+    const code = typeof payload === 'string' ? payload : payload && payload.code;
+    const track = resolveCastTrackPayload(payload);
+    return castManager.pairWithTvCode(code, track);
   });
 
   ipcMain.handle('cast:control', async (_event, payload) =>
@@ -741,6 +808,17 @@ function registerIpcHandlers() {
         ? url
         : `${GITHUB_REPO_URL}/releases`;
     return shell.openExternal(target);
+  });
+
+  ipcMain.handle('changelog:get-pending', () => buildChangelogPayload(false));
+
+  ipcMain.handle('changelog:get-latest', () => buildChangelogPayload(true));
+
+  ipcMain.handle('changelog:mark-seen', (_event, version) => {
+    const seenVersion = String(version || app.getVersion()).trim();
+    changelogShownThisSession = true;
+    saveWiredPrefs(app.getPath('userData'), { lastSeenChangelogVersion: seenVersion });
+    return { ok: true, version: seenVersion };
   });
 
   ipcMain.on('adblock:get-script', (event) => {
@@ -951,6 +1029,9 @@ async function createWindow() {
   // Using the exact partition from your working code
   const ses = session.fromPartition('persist:youtube-music');
   setupNetworkAdblock(ses);
+  if (castManager) {
+    castManager.setSession(ses);
+  }
 
   mainWindow = new BrowserWindow({
     width: 1200,
@@ -1091,9 +1172,18 @@ if (!gotTheLock) {
       },
     });
 
+    let lastCastSyncEnabled = null;
     castManager = new WiredCastManager({
       onStateChange: (state) => {
+        const isConnected = Boolean(state && state.state === 'connected');
         if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.setAudioMuted(isConnected);
+          if (lastCastSyncEnabled !== isConnected) {
+            lastCastSyncEnabled = isConnected;
+            mainWindow.webContents.send('cast:playback-sync', {
+              enabled: isConnected,
+            });
+          }
           mainWindow.webContents.send('cast:state-updated', state);
         }
         if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {

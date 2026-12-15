@@ -505,6 +505,8 @@ function getMainWorldTrackBridgeScript() {
       let volume = null;
       let muted = null;
       let isAd = false;
+      let streamGoogId = '';
+      let streamAudioClens = [];
 
       try {
         const player =
@@ -545,6 +547,41 @@ function getMainWorldTrackBridgeScript() {
           if (typeof player.isMuted === 'function') {
             muted = Boolean(player.isMuted());
           }
+          try {
+            if (typeof player.getPlayerResponse === 'function') {
+              const pr = player.getPlayerResponse();
+              const prVid =
+                pr && pr.videoDetails && typeof pr.videoDetails.videoId === 'string'
+                  ? pr.videoDetails.videoId.trim()
+                  : '';
+              if (prVid && (!videoData || !videoData.video_id || prVid === videoData.video_id)) {
+                const af =
+                  (pr && pr.streamingData && pr.streamingData.adaptiveFormats) || [];
+                for (let i = 0; i < af.length; i++) {
+                  const f = af[i];
+                  if (!f) continue;
+                  if (
+                    typeof f.mimeType === 'string' &&
+                    f.mimeType.startsWith('audio/') &&
+                    f.contentLength
+                  ) {
+                    const c = Number(f.contentLength);
+                    if (Number.isFinite(c) && c > 0) streamAudioClens.push(c);
+                  }
+                  if (!streamGoogId) {
+                    let rawUrl = typeof f.url === 'string' ? f.url : '';
+                    if (!rawUrl && typeof f.signatureCipher === 'string') {
+                      rawUrl = new URLSearchParams(f.signatureCipher).get('url') || '';
+                    }
+                    if (rawUrl) {
+                      const m = rawUrl.match(/[?&]id=([^&]+)/);
+                      if (m) streamGoogId = decodeURIComponent(m[1]);
+                    }
+                  }
+                }
+              }
+            }
+          } catch (_e) {}
         }
       } catch (_e) {}
 
@@ -557,6 +594,8 @@ function getMainWorldTrackBridgeScript() {
         volume,
         muted,
         isAd,
+        streamGoogId,
+        streamAudioClens,
       };
     }
 
@@ -569,7 +608,7 @@ function getMainWorldTrackBridgeScript() {
         const artist = (payload.mediaSession && payload.mediaSession.artist) || (payload.videoData && payload.videoData.author) || '';
         const vid = (payload.videoData && payload.videoData.video_id) || '';
         const secBucket = Number.isFinite(payload.currentTime) ? Math.floor(payload.currentTime / 2) : -1;
-        const sig = title + '|' + artist + '|' + vid + '|' + payload.playerState + '|' + payload.volume + '|' + payload.muted + '|' + payload.isAd + '|' + secBucket;
+        const sig = title + '|' + artist + '|' + vid + '|' + payload.playerState + '|' + payload.volume + '|' + payload.muted + '|' + payload.isAd + '|' + (payload.streamGoogId || '') + '|' + secBucket;
 
         if (!force && payload.playerState !== 1 && sig === lastPublishedSig) {
           return;
@@ -655,6 +694,22 @@ function getMainWorldTrackBridgeScript() {
               }
             } else if (video) {
               video.muted = !video.muted;
+            }
+            publishSnapshot(undefined, true);
+          } else if (action === 'pause-local') {
+            if (player && typeof player.pauseVideo === 'function') {
+              player.pauseVideo();
+            }
+            if (video && !video.paused && typeof video.pause === 'function') {
+              video.pause();
+            }
+            publishSnapshot(undefined, true);
+          } else if (action === 'play-local') {
+            if (player && typeof player.playVideo === 'function') {
+              player.playVideo();
+            }
+            if (video && video.paused && typeof video.play === 'function') {
+              video.play().catch(() => {});
             }
             publishSnapshot(undefined, true);
           }
@@ -758,8 +813,168 @@ function getMainWorldTrackBridgeScript() {
           },
           '*'
         );
+      } else if (
+        event.source === window &&
+        event.data &&
+        event.data.source === 'wired-music-cast-sync-cmd'
+      ) {
+        setCastPlaybackSyncEnabled(Boolean(event.data.enabled));
       }
     });
+
+    let castSyncEnabled = false;
+    let castSyncVideo = null;
+    let castSyncAttachTimer = null;
+    let castPauseTimer = null;
+    let castSeekTimer = null;
+    let castVolTimer = null;
+    let castHandlers = null;
+
+    function cancelPendingCastPause() {
+      if (castPauseTimer) {
+        clearTimeout(castPauseTimer);
+        castPauseTimer = null;
+      }
+    }
+
+    function detachCastSync() {
+      cancelPendingCastPause();
+      if (castSeekTimer) {
+        clearTimeout(castSeekTimer);
+        castSeekTimer = null;
+      }
+      if (castVolTimer) {
+        clearTimeout(castVolTimer);
+        castVolTimer = null;
+      }
+      if (castSyncVideo && castHandlers) {
+        try {
+          castSyncVideo.removeEventListener('play', castHandlers.onPlay);
+          castSyncVideo.removeEventListener('pause', castHandlers.onPause);
+          castSyncVideo.removeEventListener('seeked', castHandlers.onSeeked);
+          castSyncVideo.removeEventListener('volumechange', castHandlers.onVolume);
+          castSyncVideo.removeEventListener('loadstart', castHandlers.onLoadStart);
+          castSyncVideo.removeEventListener('emptied', castHandlers.onEmptied);
+        } catch (_e) {}
+      }
+      castSyncVideo = null;
+      castHandlers = null;
+    }
+
+    function attachCastSyncVideo() {
+      const video = document.querySelector('video');
+      if (!video) return false;
+      if (castSyncVideo === video && castHandlers) return true;
+      if (castSyncVideo && castSyncVideo !== video) {
+        detachCastSync();
+      }
+      const onPlay = () => {
+        cancelPendingCastPause();
+        if (!castSyncEnabled) return;
+        window.postMessage(
+          {
+            source: 'wired-music-cast-event',
+            type: 'play',
+            currentTime: Number(video.currentTime) || 0,
+          },
+          '*'
+        );
+      };
+      const onPause = () => {
+        if (!castSyncEnabled || video.ended) return;
+        cancelPendingCastPause();
+        castPauseTimer = setTimeout(() => {
+          castPauseTimer = null;
+          if (!castSyncEnabled || !video || !video.paused || video.ended) return;
+          if (video.readyState < 2) return;
+          try {
+            const p =
+              document.getElementById('movie_player') ||
+              document.querySelector('.html5-video-player');
+            if (p && typeof p.getPlayerState === 'function') {
+              const st = p.getPlayerState();
+              // Only forward a pause when player is genuinely in PAUSED (2) state,
+              // not BUFFERING (3), UNSTARTED (-1), CUED (5), or PLAYING (1) during track swaps.
+              if (st !== 2) return;
+            }
+          } catch (_e) {}
+          window.postMessage(
+            {
+              source: 'wired-music-cast-event',
+              type: 'pause',
+              currentTime: Number(video.currentTime) || 0,
+            },
+            '*'
+          );
+        }, 180);
+      };
+      const onLoadStart = () => {
+        cancelPendingCastPause();
+      };
+      const onEmptied = () => {
+        cancelPendingCastPause();
+      };
+      const onSeeked = () => {
+        if (!castSyncEnabled) return;
+        if (castSeekTimer) clearTimeout(castSeekTimer);
+        castSeekTimer = setTimeout(() => {
+          if (!castSyncEnabled) return;
+          window.postMessage(
+            {
+              source: 'wired-music-cast-event',
+              type: 'seek',
+              currentTime: Number(video.currentTime) || 0,
+            },
+            '*'
+          );
+        }, 120);
+      };
+      const onVolume = () => {
+        if (!castSyncEnabled) return;
+        if (castVolTimer) clearTimeout(castVolTimer);
+        castVolTimer = setTimeout(() => {
+          if (!castSyncEnabled) return;
+          window.postMessage(
+            {
+              source: 'wired-music-cast-event',
+              type: 'volume',
+              volume: Math.round((Number(video.volume) || 0) * 100),
+              muted: Boolean(video.muted),
+            },
+            '*'
+          );
+        }, 80);
+      };
+
+      video.addEventListener('play', onPlay);
+      video.addEventListener('pause', onPause);
+      video.addEventListener('seeked', onSeeked);
+      video.addEventListener('volumechange', onVolume);
+      video.addEventListener('loadstart', onLoadStart);
+      video.addEventListener('emptied', onEmptied);
+      castSyncVideo = video;
+      castHandlers = { onPlay, onPause, onSeeked, onVolume, onLoadStart, onEmptied };
+      return true;
+    }
+
+    function setCastPlaybackSyncEnabled(enabled) {
+      if (enabled) {
+        castSyncEnabled = true;
+        attachCastSyncVideo();
+        if (!castSyncAttachTimer) {
+          castSyncAttachTimer = setInterval(() => {
+            if (castSyncEnabled) attachCastSyncVideo();
+          }, 1000);
+        }
+      } else {
+        castSyncEnabled = false;
+        if (castSyncAttachTimer) {
+          clearInterval(castSyncAttachTimer);
+          castSyncAttachTimer = null;
+        }
+        detachCastSync();
+      }
+    }
 
     setInterval(() => {
       publishSnapshot(undefined, false);

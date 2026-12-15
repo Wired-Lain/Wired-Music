@@ -84,7 +84,9 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         Object.assign(node.style, v);
       } else if (k.startsWith('on') && typeof v === 'function') {
         node.addEventListener(k.slice(2).toLowerCase(), v);
-      } else if (k in node && (k === 'value' || k === 'checked' || k === 'type' || k === 'placeholder' || k === 'min' || k === 'max' || k === 'step' || k === 'title' || k === 'alt' || k === 'src')) {
+      } else if (k === 'disabled' || k === 'checked' || k === 'hidden' || k === 'readOnly' || k === 'selected') {
+        node[k] = Boolean(v);
+      } else if (k in node && (k === 'value' || k === 'type' || k === 'placeholder' || k === 'min' || k === 'max' || k === 'step' || k === 'title' || k === 'alt' || k === 'src')) {
         node[k] = v;
       } else {
         node.setAttribute(k, String(v));
@@ -1497,6 +1499,17 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
           el('button', {
             type: 'button',
             className: 'wm-btn',
+            textContent: "What's New",
+            onClick: async () => {
+              const payload = await ipcRenderer.invoke('changelog:get-latest').catch(() => null);
+              if (payload && payload.entry) {
+                openWhatsNewModal(payload, false);
+              }
+            },
+          }),
+          el('button', {
+            type: 'button',
+            className: 'wm-btn',
             textContent: 'View on GitHub',
             onClick: () => {
               ipcRenderer.invoke('updater:open-release', updaterState.releaseUrl);
@@ -1879,6 +1892,117 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
   };
   let castModalOpen = false;
   let tvCodeInputValue = '';
+  let whatsNewOpen = false;
+  let whatsNewPayload = null;
+
+  function closeWhatsNewModal() {
+    whatsNewOpen = false;
+    const root = document.getElementById('wm-whatsnew-root');
+    if (root) root.remove();
+  }
+
+  function renderWhatsNewModal() {
+    let root = document.getElementById('wm-whatsnew-root');
+    if (!whatsNewOpen || !whatsNewPayload || !whatsNewPayload.entry) {
+      if (root) root.remove();
+      return;
+    }
+
+    if (!root) {
+      root = el('div', {
+        id: 'wm-whatsnew-root',
+        onClick: (e) => {
+          if (e.target === root) closeWhatsNewModal();
+        },
+      });
+      document.documentElement.appendChild(root);
+    }
+    while (root.firstChild) {
+      root.removeChild(root.firstChild);
+    }
+
+    const entry = whatsNewPayload.entry;
+    const sections = Array.isArray(entry.sections) ? entry.sections : [];
+    const sectionNodes = sections.map((sec) => {
+      const tone =
+        sec.tone === 'red' ? 'wm-tone-red' : sec.tone === 'amber' ? 'wm-tone-amber' : 'wm-tone-green';
+      const items = Array.isArray(sec.items) ? sec.items : [];
+      const itemNodes = items.map((item) =>
+        el('li', { className: 'wm-whatsnew-item' }, [
+          item.lead ? el('span', { className: 'wm-whatsnew-lead', textContent: `${item.lead} ` }) : null,
+          item.text || '',
+        ])
+      );
+      return el('div', { className: `wm-whatsnew-section ${tone}` }, [
+        el('h4', { className: 'wm-whatsnew-section-head', textContent: sec.title || 'UPDATES' }),
+        el('ul', { className: 'wm-whatsnew-list' }, itemNodes),
+      ]);
+    });
+
+    const modal = el(
+      'div',
+      { className: 'wm-whatsnew-modal', role: 'dialog', 'aria-label': "What's New" },
+      [
+        el('div', { className: 'wm-whatsnew-header' }, [
+          el('div', {}, [
+            el('div', { className: 'wm-whatsnew-title-row' }, [
+              el('h3', { className: 'wm-whatsnew-title', textContent: "WHAT'S NEW" }),
+              entry.version
+                ? el('span', { className: 'wm-whatsnew-version', textContent: `v${entry.version}` })
+                : null,
+            ]),
+            entry.date ? el('div', { className: 'wm-whatsnew-date', textContent: entry.date }) : null,
+          ]),
+          el('button', {
+            type: 'button',
+            className: 'wm-studio-close',
+            textContent: '×',
+            title: 'Close',
+            'aria-label': "Close What's New",
+            onClick: closeWhatsNewModal,
+          }),
+        ]),
+        el('div', { className: 'wm-whatsnew-body' }, sectionNodes),
+        el('div', { className: 'wm-whatsnew-footer' }, [
+          el('span', {}, [
+            'Missed an update? ',
+            el('button', {
+              type: 'button',
+              className: 'wm-whatsnew-link',
+              textContent: 'Check out our previous change logs',
+              onClick: () => {
+                ipcRenderer
+                  .invoke('updater:open-release', whatsNewPayload && whatsNewPayload.releasesUrl)
+                  .catch(() => {});
+              },
+            }),
+          ]),
+        ]),
+      ]
+    );
+
+    ['keydown', 'keyup', 'keypress'].forEach((evtName) => {
+      modal.addEventListener(evtName, (e) => {
+        if (e.key === 'Escape') return;
+        e.stopPropagation();
+      });
+    });
+
+    root.appendChild(modal);
+  }
+
+  function openWhatsNewModal(payload, markAsSeen = false) {
+    if (!payload || !payload.entry) return;
+    closeSettingsMenu();
+    if (castModalOpen) closeCastModal();
+    if (studioOpen) closeStudio(true);
+    whatsNewPayload = payload;
+    whatsNewOpen = true;
+    renderWhatsNewModal();
+    if (markAsSeen && payload.currentVersion) {
+      ipcRenderer.invoke('changelog:mark-seen', payload.currentVersion).catch(() => {});
+    }
+  }
 
   function syncCastButtonState() {
     const isCasting = Boolean(castState && castState.state === 'connected');
@@ -1948,28 +2072,6 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
           ? `${castState.currentTrack.title}${castState.currentTrack.artist ? ` — ${castState.currentTrack.artist}` : ''}`
           : 'Ready to play on Cast device';
 
-      const volVal = Number.isFinite(castState.volume) ? castState.volume : 60;
-      const volText = el('span', {
-        className: 'wm-cast-vol-label',
-        textContent: `${volVal}%`,
-      });
-      const volRange = el('input', {
-        type: 'range',
-        className: 'wm-range',
-        min: '0',
-        max: '100',
-        value: String(volVal),
-        'aria-label': 'Cast volume',
-        onInput: (e) => {
-          volText.textContent = `${e.target.value}%`;
-        },
-        onChange: (e) => {
-          ipcRenderer
-            .invoke('cast:control', { action: 'volume', value: Number(e.target.value) })
-            .catch(() => {});
-        },
-      });
-
       bodyChildren.push(
         el('div', { className: 'wm-cast-active-card' }, [
           el('div', { className: 'wm-cast-active-top' }, [
@@ -1990,29 +2092,31 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
             className: 'wm-cast-active-track',
             textContent: trackLabel,
           }),
-          el('div', { className: 'wm-cast-active-controls' }, [
-            el('button', {
-              type: 'button',
-              className: 'wm-btn wm-btn-primary wm-btn-sm',
-              textContent: castState.isPlaying ? 'Pause' : 'Play',
-              onClick: () => {
-                ipcRenderer
-                  .invoke('cast:control', {
-                    action: castState.isPlaying ? 'pause' : 'play',
-                  })
-                  .catch(() => {});
-              },
-            }),
-            el('div', { className: 'wm-cast-vol-wrap' }, [volRange, volText]),
-          ]),
+          el('div', {
+            className: 'wm-cast-active-track',
+            textContent: 'Control playback and volume from Wired Music',
+          }),
         ])
       );
     }
+
+    const getFreshTrackInfo = () =>
+      new Promise((resolve) => {
+        window.dispatchEvent(new Event('wm-request-track-sync'));
+        setTimeout(() => {
+          resolve(extractTrackInfo());
+        }, 60);
+      });
 
     const devices = Array.isArray(castState.devices) ? castState.devices : [];
     const deviceRows = devices.map((dev) => {
       const isCurrent = Boolean(
         castState.state === 'connected' &&
+          castState.activeDevice &&
+          castState.activeDevice.id === dev.id
+      );
+      const isConnectingThis = Boolean(
+        castState.state === 'connecting' &&
           castState.activeDevice &&
           castState.activeDevice.id === dev.id
       );
@@ -2027,10 +2131,13 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         el('button', {
           type: 'button',
           className: `wm-btn wm-btn-sm${isCurrent ? ' wm-btn-primary' : ''}`,
-          textContent: isCurrent ? 'Connected' : 'Cast',
+          textContent: isCurrent ? 'Connected' : isConnectingThis ? 'Connecting...' : 'Cast',
           disabled: isCurrent || castState.state === 'connecting',
-          onClick: () => {
-            ipcRenderer.invoke('cast:connect-device', dev.id).catch(() => {});
+          onClick: async () => {
+            const track = await getFreshTrackInfo();
+            ipcRenderer
+              .invoke('cast:connect-device', { deviceId: dev.id, track })
+              .catch(() => {});
           },
         }),
       ]);
@@ -2057,8 +2164,11 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
 
     bodyChildren.push(el('div', { className: 'wm-cast-divider' }));
 
-    const submitTvCode = () => {
-      ipcRenderer.invoke('cast:pair-tv-code', tvCodeInputValue).catch(() => {});
+    const submitTvCode = async () => {
+      const track = await getFreshTrackInfo();
+      ipcRenderer
+        .invoke('cast:pair-tv-code', { code: tvCodeInputValue, track })
+        .catch(() => {});
     };
 
     const tvInput = el('input', {
@@ -2187,6 +2297,13 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
 
   ipcRenderer.on('cast:open-modal', () => {
     openCastModal();
+  });
+
+  ipcRenderer.on('changelog:open', async () => {
+    const payload = await ipcRenderer.invoke('changelog:get-latest').catch(() => null);
+    if (payload && payload.entry) {
+      openWhatsNewModal(payload, false);
+    }
   });
 
   // --- IPC Listeners ---
@@ -2356,20 +2473,36 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         ]);
       if (likeBtn) likeBtn.click();
     } else if (payload.action === 'pause-local') {
+      window.postMessage({ source: 'wired-music-player-cmd', action: 'pause-local' }, '*');
       const video = document.querySelector('video');
       if (video && !video.paused) {
         video.pause();
-      } else {
-        const playBtn = findBarControl(bar, [
-          '#play-pause-button',
-          'button[aria-label="Pause" i]',
-          '[title="Pause" i]',
-        ]);
-        const lbl =
-          (playBtn && (playBtn.getAttribute('aria-label') || playBtn.getAttribute('title') || '')).toLowerCase();
-        if (playBtn && lbl.includes('pause')) {
-          playBtn.click();
-        }
+      }
+      const playBtn = findBarControl(bar, [
+        '#play-pause-button',
+        'button[aria-label="Pause" i]',
+        '[title="Pause" i]',
+      ]);
+      const lbl =
+        (playBtn && (playBtn.getAttribute('aria-label') || playBtn.getAttribute('title') || '')).toLowerCase();
+      if (playBtn && lbl.includes('pause')) {
+        playBtn.click();
+      }
+    } else if (payload.action === 'play-local') {
+      window.postMessage({ source: 'wired-music-player-cmd', action: 'play-local' }, '*');
+      const video = document.querySelector('video');
+      if (video && video.paused) {
+        video.play().catch(() => {});
+      }
+      const playBtn = findBarControl(bar, [
+        '#play-pause-button',
+        'button[aria-label="Play" i]',
+        '[title="Play" i]',
+      ]);
+      const lbl =
+        (playBtn && (playBtn.getAttribute('aria-label') || playBtn.getAttribute('title') || '')).toLowerCase();
+      if (playBtn && lbl.includes('play') && !lbl.includes('pause')) {
+        playBtn.click();
       }
     }
 
@@ -2379,6 +2512,16 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       if (updated) ipcRenderer.send('mini-player:track-state', updated);
       reportTrack(true);
     }, 150);
+  });
+
+  ipcRenderer.on('cast:playback-sync', (_event, payload) => {
+    window.postMessage(
+      {
+        source: 'wired-music-cast-sync-cmd',
+        enabled: Boolean(payload && payload.enabled),
+      },
+      '*'
+    );
   });
 
   function scrapeQueueFromDom() {
@@ -2543,6 +2686,12 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (whatsNewOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeWhatsNewModal();
+        return;
+      }
       if (castModalOpen) {
         e.preventDefault();
         e.stopPropagation();
@@ -2591,6 +2740,18 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     ) {
       latestMainTrack = event.data.payload;
       reportTrack(false);
+    } else if (
+      event.source === window &&
+      event.data &&
+      event.data.source === 'wired-music-cast-event' &&
+      typeof event.data.type === 'string'
+    ) {
+      ipcRenderer.send('cast:playback-event', {
+        type: event.data.type,
+        currentTime: Number(event.data.currentTime) || 0,
+        volume: Number.isFinite(Number(event.data.volume)) ? Number(event.data.volume) : undefined,
+        muted: typeof event.data.muted === 'boolean' ? event.data.muted : undefined,
+      });
     }
   });
 
@@ -2773,6 +2934,12 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         })())
     );
 
+    const hintsMatchVideo = Boolean(
+      latestMainTrack &&
+        latestMainTrack.videoData &&
+        latestMainTrack.videoData.video_id === videoId
+    );
+
     return {
       title,
       artist,
@@ -2788,6 +2955,18 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       liked,
       volume,
       muted,
+      playerState:
+        latestMainTrack && typeof latestMainTrack.playerState === 'number'
+          ? latestMainTrack.playerState
+          : null,
+      streamGoogId:
+        hintsMatchVideo && typeof latestMainTrack.streamGoogId === 'string'
+          ? latestMainTrack.streamGoogId
+          : '',
+      streamAudioClens:
+        hintsMatchVideo && Array.isArray(latestMainTrack.streamAudioClens)
+          ? latestMainTrack.streamAudioClens
+          : [],
     };
   }
 
@@ -2795,7 +2974,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     const track = extractTrackInfo();
     if (!track) return;
 
-    const sig = `${track.title}::${track.artist}::${track.isPlaying}::${track.thumbnail}::${track.videoId}`;
+    const sig = `${track.title}::${track.artist}::${track.isPlaying}::${track.thumbnail}::${track.videoId}::${track.streamGoogId || ''}`;
     const now = Date.now();
     const expectedPos = lastWasPlaying
       ? lastReportedPosition + (now - lastReportWallTime) / 1000
@@ -2937,6 +3116,19 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     } catch (err) {
       console.error('Wired Music init IPC error:', err);
     }
+
+    ipcRenderer
+      .invoke('changelog:get-pending')
+      .then((pending) => {
+        if (pending && pending.shouldShow && pending.entry) {
+          setTimeout(() => {
+            if (!whatsNewOpen && !studioOpen && !castModalOpen) {
+              openWhatsNewModal(pending, true);
+            }
+          }, 650);
+        }
+      })
+      .catch(() => {});
 
     const syncDom = () => {
       applyFavicon();

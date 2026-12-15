@@ -1440,6 +1440,186 @@ function getBrandingAndStudioCSS() {
       letter-spacing: 0.06em;
       font-variant-numeric: tabular-nums;
     }
+
+    /* --- What's New Changelog Modal --- */
+    #wm-whatsnew-root {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483644;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(6, 5, 12, 0.78);
+      backdrop-filter: blur(4px);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: #f3f1fa;
+      box-sizing: border-box;
+    }
+
+    #wm-whatsnew-root *,
+    #wm-whatsnew-root *::before,
+    #wm-whatsnew-root *::after {
+      box-sizing: border-box;
+    }
+
+    @keyframes wmWhatsNewPop {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .wm-whatsnew-modal {
+      width: min(500px, 92vw);
+      max-height: 82vh;
+      background: #171422;
+      border: 1px solid var(--wm-accent-glow, rgba(255, 71, 126, 0.36));
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: wmWhatsNewPop 0.18s ease-out;
+    }
+
+    .wm-whatsnew-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: linear-gradient(180deg, rgba(255, 71, 126, 0.08) 0%, transparent 100%);
+      gap: 12px;
+    }
+
+    .wm-whatsnew-title-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .wm-whatsnew-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .wm-whatsnew-version {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 71, 126, 0.16);
+      border: 1px solid var(--wm-accent-glow, rgba(255, 71, 126, 0.4));
+      color: var(--wm-accent-2, #ff9248);
+    }
+
+    .wm-whatsnew-date {
+      margin-top: 3px;
+      font-size: 12px;
+      color: #9e96b8;
+    }
+
+    .wm-whatsnew-body {
+      padding: 18px 20px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--wm-accent-glow, rgba(255, 71, 126, 0.45)) #171422;
+    }
+
+    .wm-whatsnew-section-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .wm-whatsnew-section-head::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.35;
+    }
+
+    .wm-whatsnew-section.wm-tone-green .wm-whatsnew-section-head {
+      color: #3dd68c;
+    }
+
+    .wm-whatsnew-section.wm-tone-red .wm-whatsnew-section-head {
+      color: #ff5c7c;
+    }
+
+    .wm-whatsnew-section.wm-tone-amber .wm-whatsnew-section-head {
+      color: #fbbf24;
+    }
+
+    .wm-whatsnew-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      list-style: disc;
+    }
+
+    .wm-whatsnew-item {
+      font-size: 13.5px;
+      line-height: 1.52;
+      color: #cfc9e0;
+    }
+
+    .wm-whatsnew-item::marker {
+      color: #7e7699;
+    }
+
+    .wm-whatsnew-lead {
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .wm-whatsnew-footer {
+      padding: 12px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: #120f1b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: #9e96b8;
+    }
+
+    .wm-whatsnew-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      font-weight: 600;
+      color: var(--wm-accent-2, #ff9248);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .wm-whatsnew-link:hover {
+      text-decoration: underline;
+    }
   `;
 }
 
