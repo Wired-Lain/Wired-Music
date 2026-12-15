@@ -226,6 +226,31 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     return svg;
   }
 
+  function createCastSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    for (const d of [
+      'M2 16.1A5 5 0 0 1 5.9 20',
+      'M2 12.05A9 9 0 0 1 9.95 20',
+      'M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6',
+    ]) {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      svg.appendChild(p);
+    }
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', '2');
+    line.setAttribute('y1', '20');
+    line.setAttribute('x2', '2.01');
+    line.setAttribute('y2', '20');
+    svg.appendChild(line);
+    return svg;
+  }
+
   function cloneTheme(theme) {
     return JSON.parse(JSON.stringify(theme));
   }
@@ -326,58 +351,125 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
   }
 
   function syncMiniPlayerButtonState() {
-    const btn = document.querySelector('.wm-mini-player-btn');
-    if (btn) {
+    document.querySelectorAll('.wm-mini-player-btn').forEach((btn) => {
       btn.classList.toggle('wm-active', miniPlayerOpen);
       btn.title = miniPlayerOpen
         ? 'Close Mini Player (Ctrl+Shift+M)'
         : 'Open Mini Player (Ctrl+Shift+M)';
-    }
+    });
   }
 
-  function findPlayerExpandWrapper(bar) {
-    const expandTarget =
-      bar.querySelector('.toggle-player-page-button') ||
-      bar.querySelector('[class*="toggle-player-page"], [class*="toggle-player"]') ||
-      bar.querySelector(
-        'button[aria-label*="player page" i], button[aria-label*="Open player" i], button[aria-label*="Close player" i], tp-yt-paper-icon-button[aria-label*="player" i], [title*="player page" i], [title*="Open player" i], [title*="Close player" i]'
-      );
-    if (!expandTarget || !expandTarget.parentElement) return null;
-    const wrapper = expandTarget.closest(
-      'yt-icon-button, tp-yt-paper-icon-button, yt-button-shape'
+  function isElementVisible(node) {
+    if (!node || !node.isConnected) return false;
+    const style = window.getComputedStyle(node);
+    if (
+      !style ||
+      style.display === 'none' ||
+      style.visibility === 'hidden' ||
+      style.opacity === '0'
+    ) {
+      return false;
+    }
+    const rect = node.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
+  function unwrapBarControl(bar, node) {
+    if (!node || !bar.contains(node)) return null;
+    const wrapper = node.closest(
+      'ytmusic-menu-renderer, yt-icon-button, tp-yt-paper-icon-button, yt-button-shape'
     );
     if (wrapper && bar.contains(wrapper) && wrapper.parentElement) {
       return wrapper;
     }
-    return expandTarget;
+    return node.parentElement ? node : null;
   }
 
-  function injectMiniPlayerButton() {
-    const bar = document.querySelector('ytmusic-player-bar');
-    if (!bar) return;
+  function findPlayerExpandWrapper(bar) {
+    const selectors = [
+      '.toggle-player-page-button',
+      '[class*="toggle-player-page"]',
+      '[class*="toggle-player"]',
+      'button[aria-label*="player page" i]',
+      'button[aria-label*="Open player" i]',
+      'button[aria-label*="Close player" i]',
+      'tp-yt-paper-icon-button[aria-label*="player" i]',
+      '[title*="player page" i]',
+      '[title*="Open player" i]',
+      '[title*="Close player" i]',
+    ];
+    for (const sel of selectors) {
+      const candidates = bar.querySelectorAll(sel);
+      for (const candidate of candidates) {
+        if (!isElementVisible(candidate)) continue;
+        const wrapped = unwrapBarControl(bar, candidate);
+        if (wrapped && isElementVisible(wrapped)) return wrapped;
+      }
+    }
+    return null;
+  }
 
-    if (bar.querySelector('.wm-mini-player-btn')) {
-      syncMiniPlayerButtonState();
-      return;
+  function findRightSideAnchorForABLayout(bar) {
+    const barRect = bar.getBoundingClientRect();
+    const rightHalfX = barRect.left + barRect.width * 0.52;
+
+    // Check 1: Far-right three-dot Action menu on 2026 A/B layout
+    const menuCandidates = bar.querySelectorAll(
+      'ytmusic-menu-renderer, button[aria-label*="Action menu" i], button[aria-label*="More actions" i]'
+    );
+    for (const candidate of menuCandidates) {
+      if (!isElementVisible(candidate)) continue;
+      const rect = candidate.getBoundingClientRect();
+      if (rect.left < rightHalfX) continue;
+      const wrapper = unwrapBarControl(bar, candidate);
+      if (wrapper && wrapper.parentElement && bar.contains(wrapper.parentElement) && isElementVisible(wrapper.parentElement)) {
+        return { parent: wrapper.parentElement, before: wrapper };
+      }
     }
 
-    const expandWrapper = findPlayerExpandWrapper(bar);
-    const fallbackContainer =
-      bar.querySelector('.right-controls-buttons') ||
-      bar.querySelector('.right-controls') ||
-      (() => {
-        const volEl = bar.querySelector(
-          '.volume, tp-yt-paper-icon-button[aria-label*="Mute" i], button[aria-label*="Mute" i], button[aria-label*="Volume" i]'
-        );
-        const parentDiv = volEl ? volEl.closest('div') : null;
-        return parentDiv && bar.contains(parentDiv) ? parentDiv : null;
-      })();
+    // Check 2: Visible Volume / Mute / Captions control on the right half
+    const ctrlCandidates = bar.querySelectorAll(
+      '.volume, tp-yt-paper-icon-button[aria-label*="Mute" i], button[aria-label*="Mute" i], button[aria-label*="Volume" i], button[aria-label*="caption" i], button[aria-label*="subtitle" i]'
+    );
+    let rightmostWrapper = null;
+    let rightmostX = -1;
+    for (const candidate of ctrlCandidates) {
+      if (!isElementVisible(candidate)) continue;
+      const rect = candidate.getBoundingClientRect();
+      if (rect.left < rightHalfX) continue;
+      const wrapper = unwrapBarControl(bar, candidate);
+      if (wrapper && wrapper.parentElement && bar.contains(wrapper.parentElement) && rect.right >= rightmostX) {
+        rightmostX = rect.right;
+        rightmostWrapper = wrapper;
+      }
+    }
+    if (rightmostWrapper) {
+      return { parent: rightmostWrapper.parentElement, after: rightmostWrapper };
+    }
 
-    const targetParent =
-      (expandWrapper && expandWrapper.parentElement) || fallbackContainer;
-    if (!targetParent) return;
+    // Check 3: Visible right-controls container or rightmost visible direct child container
+    for (const sel of ['.right-controls-buttons', '.right-controls']) {
+      for (const node of bar.querySelectorAll(sel)) {
+        if (isElementVisible(node)) {
+          return { parent: node };
+        }
+      }
+    }
+    let fallbackChild = null;
+    let maxRight = -1;
+    for (const child of bar.children) {
+      if (!isElementVisible(child)) continue;
+      const r = child.getBoundingClientRect();
+      if (r.right >= maxRight) {
+        maxRight = r.right;
+        fallbackChild = child;
+      }
+    }
+    return fallbackChild ? { parent: fallbackChild } : null;
+  }
 
-    const btn = el(
+  function createMiniPlayerButton() {
+    return el(
       'div',
       {
         role: 'button',
@@ -400,12 +492,57 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       },
       [createMiniPlayerSvg()]
     );
+  }
 
-    if (expandWrapper && expandWrapper.parentElement === targetParent) {
-      targetParent.insertBefore(btn, expandWrapper);
-    } else {
-      targetParent.appendChild(btn);
+  function injectMiniPlayerButton() {
+    const firstBtn = document.querySelector('.wm-mini-player-btn');
+    if (firstBtn && firstBtn.offsetWidth > 0 && firstBtn.offsetHeight > 0) {
+      syncMiniPlayerButtonState();
+      return;
     }
+
+    const bar = document.querySelector('ytmusic-player-bar');
+    if (!bar || !isElementVisible(bar)) {
+      document.querySelectorAll('.wm-mini-player-btn.wm-mini-floating').forEach((n) => n.remove());
+      return;
+    }
+
+    const existingList = Array.from(document.querySelectorAll('.wm-mini-player-btn'));
+    if (existingList.length > 0) {
+      existingList.forEach((n) => n.remove());
+    }
+
+    const btn = createMiniPlayerButton();
+    const expandWrapper = findPlayerExpandWrapper(bar);
+
+    if (expandWrapper && expandWrapper.parentElement) {
+      expandWrapper.parentElement.insertBefore(btn, expandWrapper);
+    } else {
+      const anchor = findRightSideAnchorForABLayout(bar);
+      if (anchor && anchor.parent) {
+        if (anchor.before && anchor.before.parentElement === anchor.parent) {
+          anchor.parent.insertBefore(btn, anchor.before);
+        } else if (anchor.after && anchor.after.parentElement === anchor.parent) {
+          anchor.parent.insertBefore(btn, anchor.after.nextSibling);
+        } else {
+          anchor.parent.appendChild(btn);
+        }
+      }
+    }
+
+    if (!isElementVisible(btn)) {
+      btn.remove();
+      const barRect = bar.getBoundingClientRect();
+      btn.classList.add('wm-mini-floating');
+      Object.assign(btn.style, {
+        position: 'fixed',
+        right: '56px',
+        bottom: `${Math.max(12, Math.round(window.innerHeight - barRect.bottom + (barRect.height - 36) / 2))}px`,
+        zIndex: '220',
+      });
+      document.documentElement.appendChild(btn);
+    }
+
     syncMiniPlayerButtonState();
   }
 
@@ -796,6 +933,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
 
   function buildThemeCard(theme) {
     const isActive = theme.id === themeState.activeThemeId;
+    const isLight = theme.mode === 'light';
     const c = theme.colors;
 
     const previewBox = el(
@@ -804,22 +942,34 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         className: 'wm-card-preview',
         style: {
           background: `linear-gradient(145deg, ${c.bg} 0%, ${c.surface} 100%)`,
+          borderColor: isLight ? 'rgba(0, 0, 0, 0.16)' : undefined,
         },
       },
       [
         el('div', { className: 'wm-card-preview-top' }, [
           el('div', { className: 'wm-swatch-row' }, [
-            el('span', { className: 'wm-swatch-dot', style: { background: c.bg } }),
-            el('span', { className: 'wm-swatch-dot', style: { background: c.surface } }),
-            el('span', { className: 'wm-swatch-dot', style: { background: c.accent } }),
             el('span', {
               className: 'wm-swatch-dot',
-              style: { background: c.accentSecondary },
+              style: { background: c.bg, borderColor: isLight ? 'rgba(0,0,0,0.20)' : undefined },
+            }),
+            el('span', {
+              className: 'wm-swatch-dot',
+              style: { background: c.surface, borderColor: isLight ? 'rgba(0,0,0,0.20)' : undefined },
+            }),
+            el('span', {
+              className: 'wm-swatch-dot',
+              style: { background: c.accent, borderColor: isLight ? 'rgba(0,0,0,0.20)' : undefined },
+            }),
+            el('span', {
+              className: 'wm-swatch-dot',
+              style: { background: c.accentSecondary, borderColor: isLight ? 'rgba(0,0,0,0.20)' : undefined },
             }),
           ]),
           isActive
             ? el('span', { className: 'wm-active-pill', textContent: 'Active' })
-            : null,
+            : isLight
+              ? el('span', { className: 'wm-mode-pill', textContent: 'Light' })
+              : null,
         ]),
         el('div', {
           className: 'wm-card-preview-bar',
@@ -920,14 +1070,29 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       );
     }
 
+    const allBuiltIn = themeState.builtInThemes || [];
+    const lightBuiltIn = allBuiltIn.filter((t) => t.mode === 'light');
+    const darkBuiltIn = allBuiltIn.filter((t) => t.mode !== 'light');
+
     container.appendChild(
-      el('div', { className: 'wm-section-label', textContent: 'Built-In Presets' })
+      el('div', { className: 'wm-section-label', textContent: 'Light Mode Presets' })
     );
     container.appendChild(
       el(
         'div',
         { className: 'wm-theme-grid' },
-        (themeState.builtInThemes || []).map((t) => buildThemeCard(t))
+        lightBuiltIn.map((t) => buildThemeCard(t))
+      )
+    );
+
+    container.appendChild(
+      el('div', { className: 'wm-section-label', textContent: 'Dark Mode Presets' })
+    );
+    container.appendChild(
+      el(
+        'div',
+        { className: 'wm-theme-grid' },
+        darkBuiltIn.map((t) => buildThemeCard(t))
       )
     );
 
@@ -1701,6 +1866,329 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     }
   }
 
+  let castState = {
+    state: 'idle',
+    scanning: false,
+    devices: [],
+    activeDevice: null,
+    currentTrack: null,
+    isPlaying: false,
+    volume: 60,
+    muted: false,
+    lastError: '',
+  };
+  let castModalOpen = false;
+  let tvCodeInputValue = '';
+
+  function syncCastButtonState() {
+    const isCasting = Boolean(castState && castState.state === 'connected');
+    document.querySelectorAll('ytmusic-cast-button').forEach((btn) => {
+      btn.classList.toggle('wm-casting-active', isCasting);
+      btn.title =
+        isCasting && castState.activeDevice
+          ? `Casting to ${castState.activeDevice.name}`
+          : 'Cast to Device';
+    });
+  }
+
+  function closeCastModal() {
+    castModalOpen = false;
+    const root = document.getElementById('wm-cast-root');
+    if (root) root.remove();
+  }
+
+  function renderCastModal() {
+    let root = document.getElementById('wm-cast-root');
+    if (!castModalOpen) {
+      if (root) root.remove();
+      return;
+    }
+
+    const activeEl = document.activeElement;
+    const wasEditingTvCode = Boolean(activeEl && activeEl.id === 'wm-cast-tv-input');
+    const prevSelStart = wasEditingTvCode ? activeEl.selectionStart : null;
+    const prevSelEnd = wasEditingTvCode ? activeEl.selectionEnd : null;
+
+    if (!root) {
+      root = el('div', {
+        id: 'wm-cast-root',
+        onClick: (e) => {
+          if (e.target === root) closeCastModal();
+        },
+      });
+      document.documentElement.appendChild(root);
+    }
+    while (root.firstChild) {
+      root.removeChild(root.firstChild);
+    }
+
+    const bodyChildren = [];
+
+    if (castState.lastError) {
+      bodyChildren.push(
+        el('div', {
+          className: 'wm-cast-error',
+          textContent: castState.lastError,
+        })
+      );
+    }
+
+    if (castState.state === 'connecting' && castState.activeDevice) {
+      bodyChildren.push(
+        el('div', {
+          className: 'wm-cast-connecting-card',
+          textContent: `Connecting to ${castState.activeDevice.name}...`,
+        })
+      );
+    }
+
+    if (castState.state === 'connected' && castState.activeDevice) {
+      const trackLabel =
+        castState.currentTrack && castState.currentTrack.title
+          ? `${castState.currentTrack.title}${castState.currentTrack.artist ? ` — ${castState.currentTrack.artist}` : ''}`
+          : 'Ready to play on Cast device';
+
+      const volVal = Number.isFinite(castState.volume) ? castState.volume : 60;
+      const volText = el('span', {
+        className: 'wm-cast-vol-label',
+        textContent: `${volVal}%`,
+      });
+      const volRange = el('input', {
+        type: 'range',
+        className: 'wm-range',
+        min: '0',
+        max: '100',
+        value: String(volVal),
+        'aria-label': 'Cast volume',
+        onInput: (e) => {
+          volText.textContent = `${e.target.value}%`;
+        },
+        onChange: (e) => {
+          ipcRenderer
+            .invoke('cast:control', { action: 'volume', value: Number(e.target.value) })
+            .catch(() => {});
+        },
+      });
+
+      bodyChildren.push(
+        el('div', { className: 'wm-cast-active-card' }, [
+          el('div', { className: 'wm-cast-active-top' }, [
+            el('div', {
+              className: 'wm-cast-active-name',
+              textContent: `Casting to ${castState.activeDevice.name}`,
+            }),
+            el('button', {
+              type: 'button',
+              className: 'wm-btn wm-btn-danger wm-btn-sm',
+              textContent: 'Stop Casting',
+              onClick: () => {
+                ipcRenderer.invoke('cast:disconnect').catch(() => {});
+              },
+            }),
+          ]),
+          el('div', {
+            className: 'wm-cast-active-track',
+            textContent: trackLabel,
+          }),
+          el('div', { className: 'wm-cast-active-controls' }, [
+            el('button', {
+              type: 'button',
+              className: 'wm-btn wm-btn-primary wm-btn-sm',
+              textContent: castState.isPlaying ? 'Pause' : 'Play',
+              onClick: () => {
+                ipcRenderer
+                  .invoke('cast:control', {
+                    action: castState.isPlaying ? 'pause' : 'play',
+                  })
+                  .catch(() => {});
+              },
+            }),
+            el('div', { className: 'wm-cast-vol-wrap' }, [volRange, volText]),
+          ]),
+        ])
+      );
+    }
+
+    const devices = Array.isArray(castState.devices) ? castState.devices : [];
+    const deviceRows = devices.map((dev) => {
+      const isCurrent = Boolean(
+        castState.state === 'connected' &&
+          castState.activeDevice &&
+          castState.activeDevice.id === dev.id
+      );
+      return el('div', { className: 'wm-cast-device-row' }, [
+        el('div', { className: 'wm-cast-device-meta' }, [
+          el('div', { className: 'wm-cast-device-name', textContent: dev.name }),
+          el('div', {
+            className: 'wm-cast-device-sub',
+            textContent: dev.model || 'Chromecast',
+          }),
+        ]),
+        el('button', {
+          type: 'button',
+          className: `wm-btn wm-btn-sm${isCurrent ? ' wm-btn-primary' : ''}`,
+          textContent: isCurrent ? 'Connected' : 'Cast',
+          disabled: isCurrent || castState.state === 'connecting',
+          onClick: () => {
+            ipcRenderer.invoke('cast:connect-device', dev.id).catch(() => {});
+          },
+        }),
+      ]);
+    });
+
+    bodyChildren.push(
+      el('div', {}, [
+        el('div', { className: 'wm-cast-section-head' }, [
+          el('h4', { className: 'wm-cast-section-title', textContent: 'Nearby Cast Devices' }),
+          castState.scanning
+            ? el('span', { className: 'wm-cast-scanning-tag', textContent: 'Scanning...' })
+            : null,
+        ]),
+        devices.length > 0
+          ? el('div', { className: 'wm-cast-device-list' }, deviceRows)
+          : el('div', {
+              className: 'wm-cast-empty',
+              textContent: castState.scanning
+                ? 'Searching your local network for Chromecast, Google TV, and Nest devices...'
+                : 'No Chromecast devices found yet. Make sure your PC and Chromecast/TV are on the same Wi-Fi, or use Link with TV Code below.',
+            }),
+      ])
+    );
+
+    bodyChildren.push(el('div', { className: 'wm-cast-divider' }));
+
+    const submitTvCode = () => {
+      ipcRenderer.invoke('cast:pair-tv-code', tvCodeInputValue).catch(() => {});
+    };
+
+    const tvInput = el('input', {
+      id: 'wm-cast-tv-input',
+      type: 'text',
+      className: 'wm-input',
+      placeholder: 'e.g. 123 456 789 012',
+      value: tvCodeInputValue,
+      onInput: (e) => {
+        tvCodeInputValue = e.target.value;
+      },
+      onKeydown: (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitTvCode();
+        }
+      },
+    });
+
+    bodyChildren.push(
+      el('div', {}, [
+        el('div', { className: 'wm-cast-section-head' }, [
+          el('h4', { className: 'wm-cast-section-title', textContent: 'Link with TV Code' }),
+        ]),
+        el('p', {
+          className: 'wm-cast-tv-hint',
+          textContent: 'Open YouTube on your Smart TV or Console → Settings → Link with TV code',
+        }),
+        el('div', { className: 'wm-cast-tv-row' }, [
+          tvInput,
+          el('button', {
+            type: 'button',
+            className: 'wm-btn wm-btn-primary',
+            textContent: 'Connect TV',
+            disabled: castState.state === 'connecting',
+            onClick: submitTvCode,
+          }),
+        ]),
+      ])
+    );
+
+    const modal = el('div', { className: 'wm-cast-modal', role: 'dialog', 'aria-label': 'Cast to Device' }, [
+      el('div', { className: 'wm-cast-header' }, [
+        el('div', { className: 'wm-cast-title-wrap' }, [
+          el('span', { className: 'wm-cast-title-icon' }, [createCastSvg()]),
+          el('h3', { className: 'wm-cast-title', textContent: 'Cast to Device' }),
+        ]),
+        el('div', { className: 'wm-cast-header-actions' }, [
+          el('button', {
+            type: 'button',
+            className: 'wm-btn wm-btn-sm',
+            textContent: castState.scanning ? 'Scanning...' : 'Rescan',
+            onClick: () => {
+              ipcRenderer.invoke('cast:scan').catch(() => {});
+            },
+          }),
+          el('button', {
+            type: 'button',
+            className: 'wm-studio-close',
+            textContent: '×',
+            title: 'Close',
+            'aria-label': 'Close Cast modal',
+            onClick: closeCastModal,
+          }),
+        ]),
+      ]),
+      el('div', { className: 'wm-cast-body' }, bodyChildren),
+    ]);
+
+    ['keydown', 'keyup', 'keypress'].forEach((evtName) => {
+      modal.addEventListener(evtName, (e) => {
+        if (e.key === 'Escape') return;
+        e.stopPropagation();
+      });
+    });
+
+    root.appendChild(modal);
+
+    if (wasEditingTvCode && castState.state !== 'connected') {
+      tvInput.focus();
+      if (typeof prevSelStart === 'number' && typeof prevSelEnd === 'number') {
+        try {
+          tvInput.setSelectionRange(prevSelStart, prevSelEnd);
+        } catch (_e) {}
+      }
+    }
+  }
+
+  async function openCastModal() {
+    closeSettingsMenu();
+    if (studioOpen) closeStudio(true);
+    castModalOpen = true;
+    renderCastModal();
+    try {
+      const current = await ipcRenderer.invoke('cast:get-state').catch(() => null);
+      if (current) castState = current;
+      const scanned = await ipcRenderer.invoke('cast:scan').catch(() => null);
+      if (scanned) castState = scanned;
+      syncCastButtonState();
+      if (castModalOpen) renderCastModal();
+    } catch (_e) {}
+  }
+
+  document.addEventListener(
+    'click',
+    (e) => {
+      const target = e.target && typeof e.target.closest === 'function' ? e.target : null;
+      const castBtn = target ? target.closest('ytmusic-cast-button') : null;
+      if (!castBtn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      openCastModal();
+    },
+    true
+  );
+
+  ipcRenderer.on('cast:state-updated', (_event, nextCast) => {
+    if (!nextCast) return;
+    castState = nextCast;
+    syncCastButtonState();
+    if (castModalOpen) {
+      renderCastModal();
+    }
+  });
+
+  ipcRenderer.on('cast:open-modal', () => {
+    openCastModal();
+  });
+
   // --- IPC Listeners ---
   ipcRenderer.on('themes:toggle-studio', () => {
     toggleStudio();
@@ -1727,6 +2215,34 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     }
   });
 
+  let miniTrackTimer = null;
+  let lastMiniSig = '';
+  let syncDomCallback = null;
+
+  function stopMiniTrackTimer() {
+    if (miniTrackTimer) {
+      clearInterval(miniTrackTimer);
+      miniTrackTimer = null;
+    }
+    lastMiniSig = '';
+  }
+
+  function startMiniTrackTimer() {
+    stopMiniTrackTimer();
+    miniTrackTimer = setInterval(() => {
+      if (!miniPlayerOpen) {
+        stopMiniTrackTimer();
+        return;
+      }
+      const track = extractTrackInfo();
+      if (!track) return;
+      const sig = `${track.videoId}|${track.isPlaying}|${Math.floor(track.currentTime || 0)}|${track.volume}|${track.muted}|${track.shuffle}|${track.repeatMode}|${track.liked}`;
+      if (!track.isPlaying && sig === lastMiniSig) return;
+      lastMiniSig = sig;
+      ipcRenderer.send('mini-player:track-state', track);
+    }, 1000);
+  }
+
   ipcRenderer.on('mini-player:open-changed', (_event, isOpen) => {
     miniPlayerOpen = Boolean(isOpen);
     syncMiniPlayerButtonState();
@@ -1734,6 +2250,12 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       window.dispatchEvent(new Event('wm-request-track-sync'));
       const track = extractTrackInfo();
       if (track) ipcRenderer.send('mini-player:track-state', track);
+      startMiniTrackTimer();
+    } else {
+      stopMiniTrackTimer();
+      if (typeof syncDomCallback === 'function') {
+        syncDomCallback();
+      }
     }
   });
 
@@ -1820,6 +2342,35 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         },
         '*'
       );
+    } else if (payload.action === 'toggle-like') {
+      const likeRenderer = bar ? bar.querySelector('ytmusic-like-button-renderer') : null;
+      const likeBtn =
+        (likeRenderer &&
+          (likeRenderer.querySelector('button[aria-label*="Like" i]:not([aria-label*="Dislike" i])') ||
+            likeRenderer.querySelector('#button-shape-like button') ||
+            likeRenderer.querySelector('.like button'))) ||
+        findBarControl(bar, [
+          'ytmusic-like-button-renderer button[aria-label*="Like" i]:not([aria-label*="Dislike" i])',
+          'ytmusic-like-button-renderer #button-shape-like button',
+          '.like button',
+        ]);
+      if (likeBtn) likeBtn.click();
+    } else if (payload.action === 'pause-local') {
+      const video = document.querySelector('video');
+      if (video && !video.paused) {
+        video.pause();
+      } else {
+        const playBtn = findBarControl(bar, [
+          '#play-pause-button',
+          'button[aria-label="Pause" i]',
+          '[title="Pause" i]',
+        ]);
+        const lbl =
+          (playBtn && (playBtn.getAttribute('aria-label') || playBtn.getAttribute('title') || '')).toLowerCase();
+        if (playBtn && lbl.includes('pause')) {
+          playBtn.click();
+        }
+      }
     }
 
     setTimeout(() => {
@@ -1828,6 +2379,136 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       if (updated) ipcRenderer.send('mini-player:track-state', updated);
       reportTrack(true);
     }, 150);
+  });
+
+  function scrapeQueueFromDom() {
+    const items = [];
+    const queueRoot =
+      document.querySelector('ytmusic-player-queue #contents') ||
+      document.querySelector('ytmusic-player-queue');
+    if (queueRoot) {
+      const rows = Array.from(queueRoot.querySelectorAll('ytmusic-player-queue-item')).slice(0, 60);
+      rows.forEach((row, index) => {
+        const titleEl = row.querySelector('.song-title, yt-formatted-string.song-title');
+        const bylineEl = row.querySelector('.byline, yt-formatted-string.byline');
+        const durEl = row.querySelector('.duration, yt-formatted-string.duration');
+        const imgEl = row.querySelector('img');
+        const title = (titleEl && titleEl.textContent ? titleEl.textContent : '').trim();
+        const artist = (bylineEl && bylineEl.textContent ? bylineEl.textContent : '').trim();
+        const duration = (durEl && durEl.textContent ? durEl.textContent : '').trim();
+        let thumbnail = imgEl && typeof imgEl.src === 'string' && imgEl.src.startsWith('https://') ? imgEl.src : '';
+        if (!thumbnail) {
+          const link = row.querySelector('a[href*="watch?v="]');
+          const m = link && link.href ? link.href.match(/[?&]v=([a-zA-Z0-9_-]{11})/) : null;
+          if (m) thumbnail = `https://i.ytimg.com/vi/${m[1]}/mqdefault.jpg`;
+        }
+        if (thumbnail) {
+          thumbnail = thumbnail.replace(/w\d+-h\d+/g, 'w120-h120');
+        }
+        items.push({
+          index,
+          title,
+          artist,
+          duration,
+          thumbnail,
+          selected: row.hasAttribute('selected'),
+        });
+      });
+    }
+    return items;
+  }
+
+  ipcRenderer.on('mini-player:get-queue', (_event, reqId) => {
+    let settled = false;
+    const finish = (items) => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener('message', onRes);
+      ipcRenderer.send(`mini-player:queue-reply-${reqId}`, items);
+    };
+
+    const timer = setTimeout(() => {
+      finish(scrapeQueueFromDom());
+    }, 600);
+
+    const onRes = (event) => {
+      if (
+        event.source === window &&
+        event.data &&
+        event.data.source === 'wired-music-queue-res' &&
+        event.data.reqId === reqId
+      ) {
+        clearTimeout(timer);
+        const list = Array.isArray(event.data.items) && event.data.items.length > 0
+          ? event.data.items
+          : scrapeQueueFromDom();
+        finish(list);
+      }
+    };
+
+    window.addEventListener('message', onRes);
+    window.postMessage({ source: 'wired-music-queue-req', reqId }, '*');
+  });
+
+  ipcRenderer.on('mini-player:play-queue-index', (_event, index) => {
+    const queueRoot =
+      document.querySelector('ytmusic-player-queue #contents') ||
+      document.querySelector('ytmusic-player-queue');
+    if (!queueRoot) return;
+    const rows = queueRoot.querySelectorAll('ytmusic-player-queue-item');
+    const row = rows[Number(index)];
+    if (!row) return;
+    const target =
+      row.querySelector('ytmusic-play-button-renderer button') ||
+      row.querySelector('ytmusic-play-button-renderer') ||
+      row.querySelector('.play-button') ||
+      row.querySelector('.thumbnail-overlay') ||
+      row;
+    if (target) target.click();
+  });
+
+  function readVisibleLyricsText() {
+    const selectors = [
+      'ytmusic-tab-renderer[page-type="MUSIC_PAGE_TYPE_TRACK_LYRICS"] ytmusic-description-shelf-renderer .description',
+      'ytmusic-tab-renderer[page-type="MUSIC_PAGE_TYPE_TRACK_LYRICS"] .non-expandable.description',
+      '[page-type="MUSIC_PAGE_TYPE_TRACK_LYRICS"] yt-formatted-string.description',
+      'ytmusic-description-shelf-renderer yt-formatted-string.description',
+      'ytmusic-section-list-renderer yt-formatted-string.non-expandable.description',
+    ];
+    for (const sel of selectors) {
+      const node = document.querySelector(sel);
+      const text = node && (node.textContent || node.innerText || '').trim();
+      if (text && text.length > 10) {
+        return text;
+      }
+    }
+    return '';
+  }
+
+  ipcRenderer.on('mini-player:get-lyrics', async (_event, reqId) => {
+    let lyrics = readVisibleLyricsText();
+    if (!lyrics) {
+      const tabs = Array.from(document.querySelectorAll('ytmusic-player-page tp-yt-paper-tab'));
+      const lyricsTab = tabs.find(
+        (t) =>
+          /^lyrics$/i.test((t.textContent || '').trim()) &&
+          !t.hasAttribute('disabled') &&
+          t.getAttribute('aria-disabled') !== 'true'
+      );
+      if (lyricsTab) {
+        const previousTab = tabs.find((t) => t.getAttribute('aria-selected') === 'true');
+        lyricsTab.click();
+        for (let i = 0; i < 6; i += 1) {
+          await new Promise((r) => setTimeout(r, 150));
+          lyrics = readVisibleLyricsText();
+          if (lyrics) break;
+        }
+        if (previousTab && previousTab !== lyricsTab) {
+          previousTab.click();
+        }
+      }
+    }
+    ipcRenderer.send(`mini-player:lyrics-reply-${reqId}`, { lyrics: lyrics || '' });
   });
 
   ipcRenderer.on('themes:updated', (_event, nextState) => {
@@ -1862,6 +2543,12 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (castModalOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeCastModal();
+        return;
+      }
       if (settingsMenuOpen) {
         e.preventDefault();
         e.stopPropagation();
@@ -2070,6 +2757,22 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         ? latestMainTrack.muted
         : Boolean(video && video.muted);
 
+    const liked = Boolean(
+      barEl &&
+        ((() => {
+          const renderer = barEl.querySelector('ytmusic-like-button-renderer');
+          if (!renderer) return false;
+          if ((renderer.getAttribute('like-status') || '').toUpperCase() === 'LIKE') {
+            return true;
+          }
+          const likeBtn =
+            renderer.querySelector('button[aria-label*="Like" i]:not([aria-label*="Dislike" i])') ||
+            renderer.querySelector('#button-shape-like button') ||
+            renderer.querySelector('.like button');
+          return Boolean(likeBtn && likeBtn.getAttribute('aria-pressed') === 'true');
+        })())
+    );
+
     return {
       title,
       artist,
@@ -2082,6 +2785,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       songUrl,
       shuffle,
       repeatMode,
+      liked,
       volume,
       muted,
     };
@@ -2110,12 +2814,12 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     }
   }
 
-  setInterval(() => reportTrack(false), 2000);
   setInterval(() => {
-    if (!miniPlayerOpen) return;
-    const track = extractTrackInfo();
-    if (track) ipcRenderer.send('mini-player:track-state', track);
-  }, 500);
+    if (!miniPlayerOpen) {
+      injectMiniPlayerButton();
+    }
+    reportTrack(false);
+  }, 3000);
 
   // --- Zero-Latency Silent Fallback Ad Skipper & Anti-Pause (Stay Awake) ---
   let wasMutedBeforeAd = null;
@@ -2217,15 +2921,19 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     if (continueBtn && continueBtn.offsetParent !== null) {
       continueBtn.click();
     }
-  }, 250);
+  }, 2000);
 
   // --- Bootstrap Branding & Theme UI ---
   async function initWiredUI() {
     try {
       branding = await ipcRenderer.invoke('branding:get');
       themeState = await ipcRenderer.invoke('themes:get-state');
-      const nextUpdater = await ipcRenderer.invoke('updater:get-status').catch(() => null);
+      const [nextUpdater, nextCast] = await Promise.all([
+        ipcRenderer.invoke('updater:get-status').catch(() => null),
+        ipcRenderer.invoke('cast:get-state').catch(() => null),
+      ]);
       if (nextUpdater) updaterState = nextUpdater;
+      if (nextCast) castState = nextCast;
     } catch (err) {
       console.error('Wired Music init IPC error:', err);
     }
@@ -2235,17 +2943,30 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
       injectWiredLogo();
       injectThemeTriggerButton();
       injectMiniPlayerButton();
+      syncCastButtonState();
       attachAdWatchers();
       renderUpdatePopup();
     };
+    syncDomCallback = syncDom;
 
     syncDom();
 
+    let domSyncTimer = null;
+    const scheduleDomSync = () => {
+      if (domSyncTimer) return;
+      domSyncTimer = setTimeout(() => {
+        domSyncTimer = null;
+        attachAdWatchers();
+        if (miniPlayerOpen) return;
+        injectWiredLogo();
+        injectThemeTriggerButton();
+        injectMiniPlayerButton();
+        syncCastButtonState();
+      }, 220);
+    };
+
     const observer = new MutationObserver(() => {
-      injectWiredLogo();
-      injectThemeTriggerButton();
-      injectMiniPlayerButton();
-      attachAdWatchers();
+      scheduleDomSync();
     });
 
     const target = document.body || document.documentElement;

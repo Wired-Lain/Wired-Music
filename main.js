@@ -21,6 +21,12 @@ const {
   getMainWorldTrackBridgeScript,
 } = require('./src/discordRpc');
 const { AppUpdater, GITHUB_REPO_URL } = require('./src/updater');
+const { WiredCastManager } = require('./src/caster');
+
+const MINI_PLAYER_SIZES = {
+  compact: { width: 448, height: 168 },
+  artwork: { width: 374, height: 456 },
+};
 
 app.disableHardwareAcceleration();
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -31,12 +37,14 @@ if (process.platform === 'win32') {
 let mainWindow;
 let miniPlayerWindow = null;
 let miniPlayerPinned = true;
+let miniPlayerMode = 'compact';
 let miniPlayerLastBounds = null;
 let latestTrackState = null;
 let isQuitting = false;
 let themeStore;
 let rpcManager;
 let appUpdater;
+let castManager;
 let baseCssKeys = [];
 let themeCssKeys = [];
 let cssQueue = Promise.resolve();
@@ -333,6 +341,23 @@ function rebuildAppMenu() {
           accelerator: 'CmdOrCtrl+Shift+M',
           click: () => toggleMiniPlayer(),
         },
+        {
+          label: 'Mini Player Style',
+          submenu: [
+            {
+              label: 'Compact Bar',
+              type: 'radio',
+              checked: miniPlayerMode === 'compact',
+              click: () => setMiniPlayerMode('compact'),
+            },
+            {
+              label: 'Artwork Card',
+              type: 'radio',
+              checked: miniPlayerMode === 'artwork',
+              click: () => setMiniPlayerMode('artwork'),
+            },
+          ],
+        },
         { type: 'separator' },
         { role: 'resetZoom' },
         { role: 'zoomIn' },
@@ -348,6 +373,99 @@ function rebuildAppMenu() {
   ];
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+function getPrefsPath(userDataPath) {
+  return path.join(userDataPath, 'wired-music-prefs.json');
+}
+
+function loadWiredPrefs(userDataPath) {
+  try {
+    const prefsPath = getPrefsPath(userDataPath);
+    if (!fs.existsSync(prefsPath)) return {};
+    const parsed = JSON.parse(fs.readFileSync(prefsPath, 'utf8'));
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_err) {
+    return {};
+  }
+}
+
+function saveWiredPrefs(userDataPath, patch) {
+  try {
+    const existing = loadWiredPrefs(userDataPath);
+    const next = { ...existing, ...patch };
+    fs.writeFileSync(getPrefsPath(userDataPath), JSON.stringify(next, null, 2), 'utf8');
+  } catch (_err) {}
+}
+
+function clampBoundsToWorkArea(x, y, width, height) {
+  let wa = screen.getPrimaryDisplay().workArea;
+  try {
+    wa = screen.getDisplayMatching({ x, y, width, height }).workArea || wa;
+  } catch (_e) {}
+  const minX = wa.x + 8;
+  const maxX = Math.max(minX, wa.x + wa.width - width - 8);
+  const minY = wa.y + 8;
+  const maxY = Math.max(minY, wa.y + wa.height - height - 8);
+  return {
+    x: Math.max(minX, Math.min(maxX, Math.round(x))),
+    y: Math.max(minY, Math.min(maxY, Math.round(y))),
+    width,
+    height,
+  };
+}
+
+function setMiniPlayerMode(nextMode) {
+  miniPlayerMode = nextMode === 'artwork' ? 'artwork' : 'compact';
+  saveWiredPrefs(app.getPath('userData'), { miniPlayerMode });
+  rebuildAppMenu();
+
+  if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+    const targetSize = MINI_PLAYER_SIZES[miniPlayerMode] || MINI_PLAYER_SIZES.compact;
+    const cur = miniPlayerWindow.getBounds();
+    const anchoredX = cur.x + (cur.width - targetSize.width);
+    const anchoredY = cur.y + (cur.height - targetSize.height);
+    const clamped = clampBoundsToWorkArea(
+      anchoredX,
+      anchoredY,
+      targetSize.width,
+      targetSize.height
+    );
+    miniPlayerWindow.setResizable(true);
+    miniPlayerWindow.setBounds(clamped);
+    miniPlayerWindow.setResizable(false);
+    miniPlayerLastBounds = { x: clamped.x, y: clamped.y };
+    miniPlayerWindow.webContents.send('mini-player:mode', miniPlayerMode);
+  }
+}
+
+function queryMainWindow(reqChannel, replyPrefix, fallbackValue, timeoutMs = 3000) {
+  return new Promise((resolve) => {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      resolve(fallbackValue);
+      return;
+    }
+    const reqId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const replyChannel = `${replyPrefix}-${reqId}`;
+    let finished = false;
+
+    const handler = (_event, data) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      resolve(data !== undefined ? data : fallbackValue);
+    };
+
+    const timer = setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      ipcMain.removeListener(replyChannel, handler);
+      resolve(fallbackValue);
+    }, timeoutMs);
+
+    ipcMain.once(replyChannel, handler);
+    mainWindow.webContents.send(reqChannel, reqId);
+  });
 }
 
 function restoreMainWindow() {
@@ -383,22 +501,24 @@ function openMiniPlayer() {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea;
-  const winW = 448;
-  const winH = 168;
-  const posX =
+  const targetSize = MINI_PLAYER_SIZES[miniPlayerMode] || MINI_PLAYER_SIZES.compact;
+  const winW = targetSize.width;
+  const winH = targetSize.height;
+  const rawX =
     miniPlayerLastBounds && Number.isFinite(miniPlayerLastBounds.x)
       ? miniPlayerLastBounds.x
       : workArea.x + workArea.width - winW - 20;
-  const posY =
+  const rawY =
     miniPlayerLastBounds && Number.isFinite(miniPlayerLastBounds.y)
       ? miniPlayerLastBounds.y
       : workArea.y + workArea.height - winH - 20;
+  const initialBounds = clampBoundsToWorkArea(rawX, rawY, winW, winH);
 
   miniPlayerWindow = new BrowserWindow({
-    width: winW,
-    height: winH,
-    x: posX,
-    y: posY,
+    width: initialBounds.width,
+    height: initialBounds.height,
+    x: initialBounds.x,
+    y: initialBounds.y,
     frame: false,
     transparent: true,
     resizable: false,
@@ -474,6 +594,15 @@ function registerIpcHandlers() {
     if (rpcManager) {
       rpcManager.updateTrack(data);
     }
+    if (
+      castManager &&
+      castManager.state === 'connected' &&
+      data &&
+      data.videoId &&
+      (!castManager.currentTrack || castManager.currentTrack.videoId !== data.videoId)
+    ) {
+      castManager.loadTrack(data).catch(() => {});
+    }
   });
 
   ipcMain.handle('mini-player:toggle', () => {
@@ -486,7 +615,35 @@ function registerIpcHandlers() {
     theme: getActiveTheme(themeStore),
     logoDataUrl,
     pinned: miniPlayerPinned,
+    mode: miniPlayerMode,
+    castState: castManager ? castManager.getState() : null,
   }));
+
+  ipcMain.on('mini-player:set-mode', (_event, mode) => {
+    setMiniPlayerMode(mode);
+  });
+
+  ipcMain.handle('mini-player:request-queue', () =>
+    queryMainWindow('mini-player:get-queue', 'mini-player:queue-reply', [], 3500)
+  );
+
+  ipcMain.handle('mini-player:request-lyrics', () =>
+    queryMainWindow('mini-player:get-lyrics', 'mini-player:lyrics-reply', { lyrics: '' }, 4000)
+  );
+
+  ipcMain.on('mini-player:play-queue-index', (_event, index) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('mini-player:play-queue-index', index);
+    }
+  });
+
+  ipcMain.on('mini-player:open-cast', () => {
+    restoreMainWindow();
+    closeMiniPlayer();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('cast:open-modal');
+    }
+  });
 
   ipcMain.on('mini-player:track-state', (_event, data) => {
     if (!data || !data.title) return;
@@ -505,6 +662,7 @@ function registerIpcHandlers() {
     }
     if (payload.action === 'toggle-pin') {
       miniPlayerPinned = !miniPlayerPinned;
+      saveWiredPrefs(app.getPath('userData'), { miniPlayerPinned });
       if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
         miniPlayerWindow.setAlwaysOnTop(miniPlayerPinned);
         miniPlayerWindow.webContents.send('mini-player:pin-state', miniPlayerPinned);
@@ -515,6 +673,39 @@ function registerIpcHandlers() {
       mainWindow.webContents.send('player:control', payload);
     }
   });
+
+  ipcMain.handle('cast:get-state', () => (castManager ? castManager.getState() : null));
+
+  ipcMain.handle('cast:scan', () => {
+    if (castManager) castManager.startScan();
+    return castManager ? castManager.getState() : null;
+  });
+
+  ipcMain.handle('cast:connect-device', async (_event, deviceId) => {
+    if (!castManager) return null;
+    const state = await castManager.connectDevice(deviceId, latestTrackState);
+    if (state && state.state === 'connected' && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('player:control', { action: 'pause-local' });
+    }
+    return state;
+  });
+
+  ipcMain.handle('cast:pair-tv-code', async (_event, code) => {
+    if (!castManager) return null;
+    const state = await castManager.pairWithTvCode(code, latestTrackState);
+    if (state && state.state === 'connected' && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('player:control', { action: 'pause-local' });
+    }
+    return state;
+  });
+
+  ipcMain.handle('cast:control', async (_event, payload) =>
+    castManager ? castManager.control(payload && payload.action, payload && payload.value) : null
+  );
+
+  ipcMain.handle('cast:disconnect', async () =>
+    castManager ? castManager.disconnect() : null
+  );
 
   ipcMain.handle('rpc:get-status', () => (rpcManager ? rpcManager.getStatus() : null));
 
@@ -746,6 +937,13 @@ function registerIpcHandlers() {
 }
 
 async function createWindow() {
+  const prefs = loadWiredPrefs(app.getPath('userData'));
+  if (prefs.miniPlayerMode === 'artwork' || prefs.miniPlayerMode === 'compact') {
+    miniPlayerMode = prefs.miniPlayerMode;
+  }
+  if (typeof prefs.miniPlayerPinned === 'boolean') {
+    miniPlayerPinned = prefs.miniPlayerPinned;
+  }
   themeStore = loadThemeStore(app.getPath('userData'));
   logoDataUrl = loadLogoDataUrl();
   const initialTheme = getActiveTheme(themeStore);
@@ -893,6 +1091,17 @@ if (!gotTheLock) {
       },
     });
 
+    castManager = new WiredCastManager({
+      onStateChange: (state) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('cast:state-updated', state);
+        }
+        if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+          miniPlayerWindow.webContents.send('cast:state-updated', state);
+        }
+      },
+    });
+
     registerIpcHandlers();
     createWindow();
     rpcManager.start();
@@ -911,6 +1120,9 @@ if (!gotTheLock) {
 
 app.on('before-quit', () => {
   isQuitting = true;
+  if (castManager) {
+    castManager.destroy();
+  }
   if (rpcManager) {
     rpcManager.destroy();
   }

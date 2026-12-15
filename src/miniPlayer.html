@@ -51,7 +51,6 @@
       width: 100%;
       height: 100%;
       border-radius: 22px;
-      padding: 15px 18px 13px;
       overflow: hidden;
       background: linear-gradient(
         135deg,
@@ -63,10 +62,27 @@
       box-shadow:
         0 10px 26px rgba(0, 0, 0, 0.52),
         inset 0 1px 0 rgba(255, 255, 255, 0.09);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
       -webkit-app-region: drag;
+    }
+
+    .mode-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    body[data-mode="compact"] .mode-compact {
+      display: block;
+    }
+
+    body[data-mode="artwork"] .mode-artwork {
+      display: block;
+    }
+
+    /* === V1 Compact Layout === */
+    .mode-compact {
+      position: relative;
+      padding: 15px 18px 13px;
     }
 
     .art-backdrop {
@@ -76,8 +92,8 @@
       background-size: cover;
       background-position: center;
       opacity: 0.26;
-      filter: blur(26px) saturate(1.28);
-      transform: scale(1.28);
+      filter: blur(14px) saturate(1.2);
+      transform: scale(1.18);
       pointer-events: none;
       transition: background-image 0.35s ease, opacity 0.35s ease;
     }
@@ -92,7 +108,7 @@
       pointer-events: none;
     }
 
-    .card-content {
+    .compact-content {
       position: relative;
       z-index: 2;
       height: 100%;
@@ -101,7 +117,6 @@
       justify-content: space-between;
     }
 
-    /* Top Row */
     .top-row {
       display: flex;
       align-items: center;
@@ -110,6 +125,7 @@
     }
 
     .cover-wrap {
+      position: relative;
       width: 48px;
       height: 48px;
       border-radius: 11px;
@@ -136,6 +152,31 @@
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+
+    .cover-mode-badge {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 8, 18, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+
+    .cover-wrap:hover .cover-mode-badge {
+      opacity: 1;
+    }
+
+    .cover-mode-badge svg {
+      width: 17px;
+      height: 17px;
+      stroke: #ffffff;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .meta {
@@ -167,35 +208,6 @@
       text-overflow: ellipsis;
     }
 
-    .top-right {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-      flex-shrink: 0;
-      height: 30px;
-      -webkit-app-region: no-drag;
-    }
-
-    .window-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 2px;
-      border-radius: 999px;
-      background: rgba(10, 8, 16, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.16s ease;
-      -webkit-app-region: no-drag;
-    }
-
-    .card:hover .window-actions {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
     .brand-expand-btn {
       appearance: none;
       -webkit-appearance: none;
@@ -208,6 +220,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
       cursor: pointer;
       transition: background 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
       -webkit-app-region: no-drag;
@@ -226,44 +239,7 @@
       display: block;
     }
 
-    .win-btn {
-      appearance: none;
-      -webkit-appearance: none;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: none;
-      background: transparent;
-      color: var(--mp-muted);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      padding: 0;
-      transition: background 0.14s ease, color 0.14s ease;
-      -webkit-app-region: no-drag;
-    }
-
-    .win-btn:hover {
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--mp-text);
-    }
-
-    .win-btn.active {
-      color: var(--mp-accent);
-    }
-
-    .win-btn svg {
-      width: 13px;
-      height: 13px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    /* Middle Scrubber */
+    /* Scrubber */
     .scrubber-wrap {
       display: flex;
       flex-direction: column;
@@ -283,7 +259,7 @@
       width: 100%;
       height: 5px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.18);
       overflow: hidden;
       transition: height 0.12s ease;
     }
@@ -316,7 +292,7 @@
       line-height: 1;
     }
 
-    /* Bottom Transport Controls */
+    /* Controls Row (Symmetric left/center/right) */
     .controls-row {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -329,6 +305,7 @@
       justify-self: start;
       display: flex;
       align-items: center;
+      gap: 6px;
     }
 
     .controls-right {
@@ -342,7 +319,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 28px;
+      gap: 26px;
     }
 
     .ctrl-btn {
@@ -426,7 +403,428 @@
       display: block;
     }
 
-    /* Floating Volume Popover */
+    /* === V2 Full-Art Card Mode === */
+    .mode-artwork {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .v2-art-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      background: linear-gradient(145deg, var(--mp-surface) 0%, var(--mp-bg) 100%);
+    }
+
+    .v2-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        linear-gradient(180deg, rgba(9, 7, 15, 0.56) 0%, rgba(9, 7, 15, 0.08) 26%, rgba(9, 7, 15, 0.25) 50%, var(--mp-bg) 88%),
+        radial-gradient(280px circle at 85% 15%, var(--mp-glow), transparent 70%);
+      pointer-events: none;
+    }
+
+    .v2-layout {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .v2-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .v2-top-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px 4px 5px;
+      border-radius: 999px;
+      background: rgba(14, 11, 22, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      -webkit-app-region: no-drag;
+    }
+
+    .v2-top-left .brand-expand-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+    }
+
+    .v2-top-left .brand-mark {
+      width: 19px;
+      height: 19px;
+    }
+
+    .v2-mini-icon-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--mp-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: color 0.14s ease, background 0.14s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .v2-mini-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--mp-text);
+    }
+
+    .v2-mini-icon-btn.is-on {
+      color: var(--mp-accent);
+    }
+
+    .v2-mini-icon-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .v2-pill-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(14, 11, 22, 0.78);
+      border: 1px solid var(--mp-border);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      -webkit-app-region: no-drag;
+    }
+
+    .v2-pill-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 28px;
+      height: 26px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--mp-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.14s ease, color 0.14s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .v2-pill-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--mp-accent-2);
+    }
+
+    .v2-pill-btn.is-on {
+      background: rgba(255, 71, 126, 0.2);
+      color: var(--mp-accent);
+    }
+
+    .v2-pill-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .v2-bottom-dock {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .v2-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .v2-meta-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .v2-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--mp-text);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .v2-sub {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--mp-muted);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .v2-meta-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+      -webkit-app-region: no-drag;
+    }
+
+    .v2-circle-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--mp-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+      -webkit-app-region: no-drag;
+    }
+
+    .v2-circle-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      transform: scale(1.06);
+    }
+
+    .v2-circle-btn.is-liked {
+      background: linear-gradient(135deg, var(--mp-accent), var(--mp-accent-2));
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .v2-circle-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .v2-time-center {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--mp-accent-2);
+      opacity: 0.9;
+    }
+
+    /* V2 Lyrics & Queue Drawer Overlay */
+    .v2-drawer {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 54px;
+      bottom: 154px;
+      z-index: 15;
+      border-radius: 16px;
+      background-color: var(--mp-player-bar);
+      background-image: linear-gradient(160deg, var(--mp-surface) 0%, var(--mp-player-bar) 100%);
+      border: 1px solid var(--mp-border);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.78);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-app-region: no-drag;
+    }
+
+    .v2-drawer.is-open {
+      display: flex;
+    }
+
+    .v2-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--mp-accent-2);
+    }
+
+    .v2-drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--mp-accent) transparent;
+    }
+
+    .v2-lyrics-text {
+      margin: 0;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--mp-text);
+      white-space: pre-wrap;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .v2-empty-msg {
+      padding: 24px 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--mp-muted);
+    }
+
+    .v2-queue-item {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--mp-text);
+      transition: background 0.12s ease;
+    }
+
+    .v2-queue-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .v2-queue-item.is-current {
+      background: rgba(255, 71, 126, 0.16);
+      border: 1px solid var(--mp-border);
+    }
+
+    .v2-queue-thumb {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--mp-surface-hover);
+    }
+
+    .v2-queue-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .v2-queue-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .v2-queue-artist {
+      font-size: 11px;
+      color: var(--mp-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .v2-queue-dur {
+      font-size: 11px;
+      color: var(--mp-muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    /* V2 More Options Menu */
+    .v2-more-menu {
+      position: absolute;
+      right: 14px;
+      bottom: 132px;
+      z-index: 30;
+      width: 210px;
+      padding: 5px;
+      border-radius: 13px;
+      background-color: var(--mp-player-bar);
+      background-image: linear-gradient(150deg, var(--mp-surface) 0%, var(--mp-player-bar) 100%);
+      border: 1px solid var(--mp-border);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      -webkit-app-region: no-drag;
+    }
+
+    .v2-more-menu.is-open {
+      display: flex;
+    }
+
+    .v2-more-item {
+      appearance: none;
+      -webkit-appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--mp-text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .v2-more-item:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--mp-accent-2);
+    }
+
+    /* Shared Floating Volume Popover */
     .volume-popover {
       position: absolute;
       right: 16px;
@@ -448,18 +846,14 @@
       -webkit-app-region: no-drag;
     }
 
-    .volume-popover.is-open {
-      display: flex;
+    body[data-mode="artwork"] .volume-popover {
+      top: 52px;
+      bottom: auto;
+      right: 14px;
     }
 
-    .volume-pct {
-      min-width: 30px;
-      text-align: right;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--mp-muted);
-      font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
+    .volume-popover.is-open {
+      display: flex;
     }
 
     .vol-icon-btn {
@@ -556,105 +950,390 @@
     .volume-hit.dragging .volume-knob {
       transform: translateY(-50%) scale(1);
     }
+
+    .volume-pct {
+      min-width: 30px;
+      text-align: right;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--mp-muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    /* === Light Mode Theme Tone Overrides === */
+    body[data-theme-tone="light"] .card {
+      box-shadow:
+        0 10px 28px rgba(15, 23, 42, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    body[data-theme-tone="light"] .art-backdrop {
+      opacity: 0.16;
+    }
+
+    body[data-theme-tone="light"] .theme-scrim {
+      background:
+        radial-gradient(280px circle at 100% 0%, var(--mp-glow), transparent 68%),
+        linear-gradient(155deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.86) 100%);
+    }
+
+    body[data-theme-tone="light"] .cover-wrap {
+      border-color: rgba(0, 0, 0, 0.10);
+      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.14);
+    }
+
+    body[data-theme-tone="light"] .brand-expand-btn:hover {
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    body[data-theme-tone="light"] .progress-track,
+    body[data-theme-tone="light"] .volume-track {
+      background: rgba(0, 0, 0, 0.14);
+    }
+
+    body[data-theme-tone="light"] .volume-knob {
+      background: var(--mp-accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    body[data-theme-tone="light"] .v2-vignette {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.05) 24%, rgba(255, 255, 255, 0.60) 58%, var(--mp-bg) 86%),
+        radial-gradient(280px circle at 85% 15%, var(--mp-glow), transparent 70%);
+    }
+
+    body[data-theme-tone="light"] .v2-top-left,
+    body[data-theme-tone="light"] .v2-pill-bar {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(0, 0, 0, 0.12);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+    }
+
+    body[data-theme-tone="light"] .v2-mini-icon-btn:hover,
+    body[data-theme-tone="light"] .v2-pill-btn:hover {
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    body[data-theme-tone="light"] .v2-title {
+      text-shadow: none;
+    }
+
+    body[data-theme-tone="light"] .v2-circle-btn {
+      background: rgba(0, 0, 0, 0.07);
+      border-color: rgba(0, 0, 0, 0.12);
+    }
+
+    body[data-theme-tone="light"] .v2-circle-btn:hover {
+      background: rgba(0, 0, 0, 0.13);
+    }
+
+    body[data-theme-tone="light"] .v2-circle-btn.is-liked {
+      background: linear-gradient(135deg, var(--mp-accent), var(--mp-accent-2));
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    body[data-theme-tone="light"] .ctrl-btn:not(.secondary):not(.is-on),
+    body[data-theme-tone="light"] .ctrl-btn.secondary:hover,
+    body[data-theme-tone="light"] .v2-pill-btn:not(.is-on):not(:hover),
+    body[data-theme-tone="light"] .v2-circle-btn:not(.is-liked),
+    body[data-theme-tone="light"] .v2-more-item {
+      color: var(--mp-text);
+    }
+
+    body[data-theme-tone="light"] .ctrl-btn.main-skip svg,
+    body[data-theme-tone="light"] .ctrl-btn.main-play svg {
+      fill: var(--mp-text);
+    }
+
+    body[data-theme-tone="light"] .v2-pill-btn:not(.is-on) svg,
+    body[data-theme-tone="light"] .v2-circle-btn:not(.is-liked) svg {
+      stroke: var(--mp-text);
+    }
+
+    body[data-theme-tone="light"] .v2-circle-btn:not(.is-liked) svg circle[fill="currentColor"] {
+      fill: var(--mp-text);
+    }
+
+    body[data-theme-tone="light"] .v2-drawer,
+    body[data-theme-tone="light"] .v2-more-menu {
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.20);
+    }
+
+    body[data-theme-tone="light"] .v2-drawer-head {
+      border-bottom-color: rgba(0, 0, 0, 0.08);
+    }
+
+    body[data-theme-tone="light"] .v2-queue-item:hover,
+    body[data-theme-tone="light"] .v2-more-item:hover {
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    body[data-theme-tone="light"] .volume-popover {
+      box-shadow:
+        0 10px 26px rgba(15, 23, 42, 0.20),
+        0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
   </style>
 </head>
-<body>
+<body data-mode="compact">
   <div class="shell">
     <div id="card" class="card">
-      <div id="art-backdrop" class="art-backdrop"></div>
-      <div class="theme-scrim"></div>
-      <div class="card-content">
-        <div class="top-row">
-          <div id="cover-wrap" class="cover-wrap" title="Return to Wired Music (Ctrl+Shift+M)">
-            <img id="cover-img" alt="Cover" />
-          </div>
-          <div class="meta">
-            <div id="track-title" class="track-title">Wired Music</div>
-            <div id="track-sub" class="track-sub">Play a song in Wired Music</div>
-          </div>
-          <div class="top-right">
-            <div class="window-actions">
-              <button id="pin-btn" class="win-btn active" type="button" title="Always on top">
+      <!-- === V1 Compact Mini Player === -->
+      <div class="mode-view mode-compact">
+        <div id="art-backdrop" class="art-backdrop"></div>
+        <div class="theme-scrim"></div>
+        <div class="compact-content">
+          <div class="top-row">
+            <div id="cover-wrap" class="cover-wrap" title="Switch to Artwork Mini Player">
+              <img id="cover-img" alt="Cover" />
+              <div class="cover-mode-badge">
                 <svg viewBox="0 0 24 24">
-                  <path d="M12 17v5" />
-                  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
                 </svg>
-              </button>
-              <button id="close-btn" class="win-btn" type="button" title="Close Mini Player & Return to App">
-                <svg viewBox="0 0 24 24">
-                  <path d="M18 6L6 18" />
-                  <path d="M6 6l12 12" />
-                </svg>
-              </button>
+              </div>
+            </div>
+            <div class="meta">
+              <div id="track-title" class="track-title">Wired Music</div>
+              <div id="track-sub" class="track-sub">Play a song in Wired Music</div>
             </div>
             <button id="expand-btn" class="brand-expand-btn" type="button" title="Return to Wired Music (Ctrl+Shift+M)">
               <img id="brand-mark" class="brand-mark" alt="Return to Wired Music" />
             </button>
           </div>
-        </div>
 
-        <div class="scrubber-wrap">
-          <div id="progress-hit" class="progress-hit" role="slider" aria-label="Seek">
-            <div class="progress-track">
-              <div id="progress-fill" class="progress-fill"></div>
+          <div class="scrubber-wrap">
+            <div id="v1-progress-hit" class="progress-hit" role="slider" aria-label="Seek">
+              <div class="progress-track">
+                <div id="v1-progress-fill" class="progress-fill"></div>
+              </div>
+            </div>
+            <div class="time-row">
+              <span id="v1-elapsed">0:00</span>
+              <span id="v1-remaining">-0:00</span>
             </div>
           </div>
-          <div class="time-row">
-            <span id="time-elapsed">0:00</span>
-            <span id="time-remaining">-0:00</span>
-          </div>
-        </div>
 
-        <div class="controls-row">
-          <div class="controls-left">
-            <button id="shuffle-btn" class="ctrl-btn secondary" type="button" title="Shuffle">
-              <svg viewBox="0 0 24 24">
-                <polyline points="16 3 21 3 21 8" />
-                <line x1="4" y1="20" x2="21" y2="3" />
-                <polyline points="21 16 21 21 16 21" />
-                <line x1="15" y1="15" x2="21" y2="21" />
-                <line x1="4" y1="4" x2="9" y2="9" />
-              </svg>
-            </button>
-          </div>
+          <div class="controls-row">
+            <div class="controls-left">
+              <button id="pin-btn" class="ctrl-btn secondary is-on" type="button" title="Pinned on top">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 17v5" />
+                  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                </svg>
+              </button>
+              <button id="v1-shuffle-btn" class="ctrl-btn secondary" type="button" title="Shuffle">
+                <svg viewBox="0 0 24 24">
+                  <polyline points="16 3 21 3 21 8" />
+                  <line x1="4" y1="20" x2="21" y2="3" />
+                  <polyline points="21 16 21 21 16 21" />
+                  <line x1="15" y1="15" x2="21" y2="21" />
+                  <line x1="4" y1="4" x2="9" y2="9" />
+                </svg>
+              </button>
+            </div>
 
-          <div class="transport-center">
-            <button id="prev-btn" class="ctrl-btn main-skip" type="button" title="Previous">
-              <svg viewBox="0 0 24 24">
-                <polygon points="11 19 2 12 11 5 11 19" />
-                <polygon points="22 19 13 12 22 5 22 19" />
-              </svg>
-            </button>
-            <button id="play-btn" class="ctrl-btn main-play" type="button" title="Play / Pause">
-              <svg id="play-svg" viewBox="0 0 24 24">
-                <polygon points="6 4 20 12 6 20 6 4" />
-              </svg>
-            </button>
-            <button id="next-btn" class="ctrl-btn main-skip" type="button" title="Next">
-              <svg viewBox="0 0 24 24">
-                <polygon points="13 19 22 12 13 5 13 19" />
-                <polygon points="2 19 11 12 2 5 2 19" />
-              </svg>
-            </button>
-          </div>
+            <div class="transport-center">
+              <button id="v1-prev-btn" class="ctrl-btn main-skip" type="button" title="Previous">
+                <svg viewBox="0 0 24 24">
+                  <polygon points="11 19 2 12 11 5 11 19" />
+                  <polygon points="22 19 13 12 22 5 22 19" />
+                </svg>
+              </button>
+              <button id="v1-play-btn" class="ctrl-btn main-play" type="button" title="Play / Pause">
+                <svg id="v1-play-svg" viewBox="0 0 24 24">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              </button>
+              <button id="v1-next-btn" class="ctrl-btn main-skip" type="button" title="Next">
+                <svg viewBox="0 0 24 24">
+                  <polygon points="13 19 22 12 13 5 13 19" />
+                  <polygon points="2 19 11 12 2 5 2 19" />
+                </svg>
+              </button>
+            </div>
 
-          <div class="controls-right">
-            <button id="repeat-btn" class="ctrl-btn secondary" type="button" title="Repeat">
-              <svg viewBox="0 0 24 24">
-                <polyline points="17 1 21 5 17 9" />
-                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-                <polyline points="7 23 3 19 7 15" />
-                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-              </svg>
-              <span class="repeat-one-badge">1</span>
-            </button>
-            <button id="vol-toggle-btn" class="ctrl-btn secondary" type="button" title="Volume">
-              <svg id="vol-toggle-svg" viewBox="0 0 24 24"></svg>
-            </button>
+            <div class="controls-right">
+              <button id="v1-repeat-btn" class="ctrl-btn secondary" type="button" title="Repeat">
+                <svg viewBox="0 0 24 24">
+                  <polyline points="17 1 21 5 17 9" />
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                  <polyline points="7 23 3 19 7 15" />
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                </svg>
+                <span class="repeat-one-badge">1</span>
+              </button>
+              <button id="v1-vol-btn" class="ctrl-btn secondary" type="button" title="Volume">
+                <svg id="v1-vol-svg" viewBox="0 0 24 24"></svg>
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
+      <!-- === V2 Full-Art Card Mini Player === -->
+      <div class="mode-view mode-artwork">
+        <img id="v2-art-bg" class="v2-art-bg" alt="Album Artwork" />
+        <div class="v2-vignette"></div>
+
+        <div class="v2-layout">
+          <div class="v2-top-bar">
+            <div class="v2-top-left">
+              <button id="v2-expand-btn" class="brand-expand-btn" type="button" title="Return to Wired Music (Ctrl+Shift+M)">
+                <img id="v2-brand-mark" class="brand-mark" alt="Return to Wired Music" />
+              </button>
+              <button id="v2-pin-btn" class="v2-mini-icon-btn is-on" type="button" title="Pinned on top">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 17v5" />
+                  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                </svg>
+              </button>
+              <button id="v2-compact-btn" class="v2-mini-icon-btn" type="button" title="Switch to Compact Mini Player">
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="6" width="18" height="12" rx="3" />
+                  <line x1="7" y1="12" x2="17" y2="12" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="v2-pill-bar">
+              <button id="v2-lyrics-btn" class="v2-pill-btn" type="button" title="Show Lyrics">
+                <svg viewBox="0 0 24 24">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </button>
+              <button id="v2-queue-btn" class="v2-pill-btn" type="button" title="Open Queue">
+                <svg viewBox="0 0 24 24">
+                  <line x1="8" y1="6" x2="21" y2="6" />
+                  <line x1="8" y1="12" x2="21" y2="12" />
+                  <line x1="8" y1="18" x2="21" y2="18" />
+                  <line x1="3" y1="6" x2="3.01" y2="6" />
+                  <line x1="3" y1="12" x2="3.01" y2="12" />
+                  <line x1="3" y1="18" x2="3.01" y2="18" />
+                </svg>
+              </button>
+              <button id="v2-cast-btn" class="v2-pill-btn" type="button" title="Cast to Device">
+                <svg viewBox="0 0 24 24">
+                  <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" />
+                  <line x1="2" y1="20" x2="2.01" y2="20" />
+                </svg>
+              </button>
+              <button id="v2-vol-btn" class="v2-pill-btn" type="button" title="Volume">
+                <svg id="v2-vol-svg" viewBox="0 0 24 24"></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="v2-bottom-dock">
+            <div class="v2-meta-row">
+              <div class="v2-meta-text">
+                <div id="v2-title" class="v2-title">Wired Music</div>
+                <div id="v2-sub" class="v2-sub">Play a song in Wired Music</div>
+              </div>
+              <div class="v2-meta-actions">
+                <button id="v2-like-btn" class="v2-circle-btn" type="button" title="Like Song">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
+                  </svg>
+                </button>
+                <button id="v2-more-btn" class="v2-circle-btn" type="button" title="More Options">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="5" cy="12" r="1.5" fill="currentColor" />
+                    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+                    <circle cx="19" cy="12" r="1.5" fill="currentColor" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="scrubber-wrap">
+              <div id="v2-progress-hit" class="progress-hit" role="slider" aria-label="Seek">
+                <div class="progress-track">
+                  <div id="v2-progress-fill" class="progress-fill"></div>
+                </div>
+              </div>
+              <div class="time-row">
+                <span id="v2-elapsed">0:00</span>
+                <span id="v2-quality-label" class="v2-time-center">Wired Music</span>
+                <span id="v2-remaining">-0:00</span>
+              </div>
+            </div>
+
+            <div class="controls-row">
+              <div class="controls-left">
+                <button id="v2-shuffle-btn" class="ctrl-btn secondary" type="button" title="Shuffle">
+                  <svg viewBox="0 0 24 24">
+                    <polyline points="16 3 21 3 21 8" />
+                    <line x1="4" y1="20" x2="21" y2="3" />
+                    <polyline points="21 16 21 21 16 21" />
+                    <line x1="15" y1="15" x2="21" y2="21" />
+                    <line x1="4" y1="4" x2="9" y2="9" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="transport-center">
+                <button id="v2-prev-btn" class="ctrl-btn main-skip" type="button" title="Previous">
+                  <svg viewBox="0 0 24 24">
+                    <polygon points="11 19 2 12 11 5 11 19" />
+                    <polygon points="22 19 13 12 22 5 22 19" />
+                  </svg>
+                </button>
+                <button id="v2-play-btn" class="ctrl-btn main-play" type="button" title="Play / Pause">
+                  <svg id="v2-play-svg" viewBox="0 0 24 24">
+                    <polygon points="6 4 20 12 6 20 6 4" />
+                  </svg>
+                </button>
+                <button id="v2-next-btn" class="ctrl-btn main-skip" type="button" title="Next">
+                  <svg viewBox="0 0 24 24">
+                    <polygon points="13 19 22 12 13 5 13 19" />
+                    <polygon points="2 19 11 12 2 5 2 19" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="controls-right">
+                <button id="v2-repeat-btn" class="ctrl-btn secondary" type="button" title="Repeat">
+                  <svg viewBox="0 0 24 24">
+                    <polyline points="17 1 21 5 17 9" />
+                    <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                    <polyline points="7 23 3 19 7 15" />
+                    <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                  </svg>
+                  <span class="repeat-one-badge">1</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- V2 Drawer Overlay for Lyrics / Queue -->
+        <div id="v2-drawer" class="v2-drawer">
+          <div class="v2-drawer-head">
+            <span id="v2-drawer-title">Up Next</span>
+            <button id="v2-drawer-close" class="v2-mini-icon-btn" type="button" title="Close">
+              <svg viewBox="0 0 24 24">
+                <path d="M18 6L6 18" />
+                <path d="M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div id="v2-drawer-body" class="v2-drawer-body"></div>
+        </div>
+
+        <!-- V2 More Options Popover -->
+        <div id="v2-more-menu" class="v2-more-menu" role="menu">
+          <button id="v2-opt-compact" class="v2-more-item" type="button">Switch to Compact Mini Player</button>
+          <button id="v2-opt-expand" class="v2-more-item" type="button">Return to Main App</button>
+          <button id="v2-opt-pin" class="v2-more-item" type="button">Toggle Always on Top</button>
+          <button id="v2-opt-copy" class="v2-more-item" type="button">Copy Song Link</button>
+        </div>
+      </div>
+
+      <!-- === Shared Floating Volume Slider Popover === -->
       <div id="volume-popover" class="volume-popover" role="dialog" aria-label="Volume Slider">
         <button id="mute-btn" class="vol-icon-btn" type="button" title="Mute / Unmute">
           <svg id="mute-svg" viewBox="0 0 24 24"></svg>
@@ -673,28 +1352,60 @@
 
   <script>
     (() => {
-      const cardEl = document.getElementById('card');
       const artBackdropEl = document.getElementById('art-backdrop');
+      const coverWrapEl = document.getElementById('cover-wrap');
       const coverEl = document.getElementById('cover-img');
       const brandMarkEl = document.getElementById('brand-mark');
       const titleEl = document.getElementById('track-title');
       const subEl = document.getElementById('track-sub');
-      const progressHitEl = document.getElementById('progress-hit');
-      const progressFillEl = document.getElementById('progress-fill');
-      const elapsedEl = document.getElementById('time-elapsed');
-      const remainingEl = document.getElementById('time-remaining');
-      const shuffleBtn = document.getElementById('shuffle-btn');
-      const prevBtn = document.getElementById('prev-btn');
-      const playBtn = document.getElementById('play-btn');
-      const playSvg = document.getElementById('play-svg');
-      const nextBtn = document.getElementById('next-btn');
-      const repeatBtn = document.getElementById('repeat-btn');
-      const pinBtn = document.getElementById('pin-btn');
       const expandBtn = document.getElementById('expand-btn');
-      const coverWrapEl = document.getElementById('cover-wrap');
-      const closeBtn = document.getElementById('close-btn');
-      const volToggleBtn = document.getElementById('vol-toggle-btn');
-      const volToggleSvg = document.getElementById('vol-toggle-svg');
+      const pinBtn = document.getElementById('pin-btn');
+      const v1ProgressHitEl = document.getElementById('v1-progress-hit');
+      const v1ProgressFillEl = document.getElementById('v1-progress-fill');
+      const v1ElapsedEl = document.getElementById('v1-elapsed');
+      const v1RemainingEl = document.getElementById('v1-remaining');
+      const v1ShuffleBtn = document.getElementById('v1-shuffle-btn');
+      const v1PrevBtn = document.getElementById('v1-prev-btn');
+      const v1PlayBtn = document.getElementById('v1-play-btn');
+      const v1PlaySvg = document.getElementById('v1-play-svg');
+      const v1NextBtn = document.getElementById('v1-next-btn');
+      const v1RepeatBtn = document.getElementById('v1-repeat-btn');
+      const v1VolBtn = document.getElementById('v1-vol-btn');
+      const v1VolSvg = document.getElementById('v1-vol-svg');
+
+      // V2 Elements
+      const v2ArtBgEl = document.getElementById('v2-art-bg');
+      const v2ExpandBtn = document.getElementById('v2-expand-btn');
+      const v2BrandMarkEl = document.getElementById('v2-brand-mark');
+      const v2PinBtn = document.getElementById('v2-pin-btn');
+      const v2CompactBtn = document.getElementById('v2-compact-btn');
+      const v2LyricsBtn = document.getElementById('v2-lyrics-btn');
+      const v2QueueBtn = document.getElementById('v2-queue-btn');
+      const v2CastBtn = document.getElementById('v2-cast-btn');
+      const v2VolBtn = document.getElementById('v2-vol-btn');
+      const v2VolSvg = document.getElementById('v2-vol-svg');
+      const v2TitleEl = document.getElementById('v2-title');
+      const v2SubEl = document.getElementById('v2-sub');
+      const v2LikeBtn = document.getElementById('v2-like-btn');
+      const v2MoreBtn = document.getElementById('v2-more-btn');
+      const v2ProgressHitEl = document.getElementById('v2-progress-hit');
+      const v2ProgressFillEl = document.getElementById('v2-progress-fill');
+      const v2ElapsedEl = document.getElementById('v2-elapsed');
+      const v2RemainingEl = document.getElementById('v2-remaining');
+      const v2QualityLabelEl = document.getElementById('v2-quality-label');
+      const v2ShuffleBtn = document.getElementById('v2-shuffle-btn');
+      const v2PrevBtn = document.getElementById('v2-prev-btn');
+      const v2PlayBtn = document.getElementById('v2-play-btn');
+      const v2PlaySvg = document.getElementById('v2-play-svg');
+      const v2NextBtn = document.getElementById('v2-next-btn');
+      const v2RepeatBtn = document.getElementById('v2-repeat-btn');
+      const v2DrawerEl = document.getElementById('v2-drawer');
+      const v2DrawerTitleEl = document.getElementById('v2-drawer-title');
+      const v2DrawerBodyEl = document.getElementById('v2-drawer-body');
+      const v2DrawerCloseBtn = document.getElementById('v2-drawer-close');
+      const v2MoreMenuEl = document.getElementById('v2-more-menu');
+
+      // Shared Volume Popover
       const volumePopoverEl = document.getElementById('volume-popover');
       const muteBtn = document.getElementById('mute-btn');
       const muteSvg = document.getElementById('mute-svg');
@@ -702,23 +1413,29 @@
       const volumeFillEl = document.getElementById('volume-fill');
       const volumePctEl = document.getElementById('volume-pct');
 
+      let currentMode = 'compact';
+      let activeDrawer = null; // null | 'lyrics' | 'queue'
       let fallbackLogo = '';
       let state = {
         title: 'Wired Music',
         artist: 'Play a song in Wired Music',
         album: '',
         thumbnail: '',
+        songUrl: '',
         isPlaying: false,
         currentTime: 0,
         duration: 0,
         shuffle: false,
         repeatMode: 'NONE',
+        liked: false,
         volume: 100,
         muted: false,
         updatedAt: Date.now(),
       };
+      let castState = { state: 'idle', activeDevice: null };
       let isDragging = false;
       let dragRatio = 0;
+      let activeProgressEl = null;
       let isDraggingVolume = false;
       let isHoveringVolumePopover = false;
       let volumeHideTimer = null;
@@ -741,20 +1458,45 @@
         return `rgba(${r}, ${g}, ${b}, ${alpha})`;
       }
 
+      function isLightColor(hex) {
+        if (typeof hex !== 'string') return false;
+        const clean = hex.trim().replace('#', '');
+        const norm = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+        if (!/^[0-9a-fA-F]{6}$/.test(norm)) return false;
+        const r = parseInt(norm.slice(0, 2), 16);
+        const g = parseInt(norm.slice(2, 4), 16);
+        const b = parseInt(norm.slice(4, 6), 16);
+        return (0.299 * r + 0.587 * g + 0.114 * b) > 148;
+      }
+
       function applyTheme(theme) {
         if (!theme || !theme.colors) return;
         const c = theme.colors;
-        const rootStyle = document.documentElement.style;
-        rootStyle.setProperty('--mp-bg', c.bg || '#0b0812');
-        rootStyle.setProperty('--mp-surface', c.surface || '#151022');
-        rootStyle.setProperty('--mp-surface-hover', c.surfaceHover || '#221a36');
-        rootStyle.setProperty('--mp-player-bar', c.playerBar || '#100c1c');
-        rootStyle.setProperty('--mp-accent', c.accent || '#ff477e');
-        rootStyle.setProperty('--mp-accent-2', c.accentSecondary || c.accent || '#ff9248');
-        rootStyle.setProperty('--mp-text', c.text || '#f8f4ff');
-        rootStyle.setProperty('--mp-muted', c.textMuted || '#a698c2');
-        rootStyle.setProperty('--mp-border', hexToRgba(c.accent || '#ff477e', 0.42));
-        rootStyle.setProperty('--mp-glow', hexToRgba(c.accent || '#ff477e', 0.28));
+        const isLight = theme.mode === 'light' || isLightColor(c.bg);
+        document.body.setAttribute('data-theme-tone', isLight ? 'light' : 'dark');
+        for (const targetStyle of [document.documentElement.style, document.body.style]) {
+          targetStyle.setProperty('--mp-bg', c.bg || '#0b0812');
+          targetStyle.setProperty('--mp-surface', c.surface || '#151022');
+          targetStyle.setProperty('--mp-surface-hover', c.surfaceHover || '#221a36');
+          targetStyle.setProperty('--mp-player-bar', c.playerBar || '#100c1c');
+          targetStyle.setProperty('--mp-accent', c.accent || '#ff477e');
+          targetStyle.setProperty('--mp-accent-2', c.accentSecondary || c.accent || '#ff9248');
+          targetStyle.setProperty('--mp-text', c.text || '#f8f4ff');
+          targetStyle.setProperty('--mp-muted', c.textMuted || '#a698c2');
+          targetStyle.setProperty('--mp-border', hexToRgba(c.accent || '#ff477e', isLight ? 0.34 : 0.42));
+          targetStyle.setProperty('--mp-glow', hexToRgba(c.accent || '#ff477e', isLight ? 0.18 : 0.28));
+        }
+        void document.body.offsetWidth;
+      }
+
+      function setModeUi(mode) {
+        currentMode = mode === 'artwork' ? 'artwork' : 'compact';
+        document.body.setAttribute('data-mode', currentMode);
+        closeVolumePopover();
+        closeMoreMenu();
+        if (currentMode === 'compact') {
+          closeDrawer();
+        }
       }
 
       function formatClock(sec) {
@@ -764,8 +1506,8 @@
         return `${mins}:${String(rem).padStart(2, '0')}`;
       }
 
-      function renderPlayIcon(isPlaying) {
-        while (playSvg.firstChild) playSvg.removeChild(playSvg.firstChild);
+      function renderPlayIcon(svgEl, isPlaying) {
+        while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
         const ns = 'http://www.w3.org/2000/svg';
         if (isPlaying) {
           const r1 = document.createElementNS(ns, 'rect');
@@ -780,12 +1522,12 @@
           r2.setAttribute('width', '5');
           r2.setAttribute('height', '16');
           r2.setAttribute('rx', '1.4');
-          playSvg.appendChild(r1);
-          playSvg.appendChild(r2);
+          svgEl.appendChild(r1);
+          svgEl.appendChild(r2);
         } else {
           const poly = document.createElementNS(ns, 'polygon');
           poly.setAttribute('points', '6 4 20 12 6 20 6 4');
-          playSvg.appendChild(poly);
+          svgEl.appendChild(poly);
         }
       }
 
@@ -800,9 +1542,17 @@
         }
 
         const pct = dur > 0 ? Math.max(0, Math.min(100, (current / dur) * 100)) : 0;
-        progressFillEl.style.width = `${pct.toFixed(2)}%`;
-        elapsedEl.textContent = formatClock(current);
-        remainingEl.textContent = dur > 0 ? `-${formatClock(Math.max(0, dur - current))}` : '-0:00';
+        const widthStr = `${pct.toFixed(2)}%`;
+        const elStr = formatClock(current);
+        const remStr = dur > 0 ? `-${formatClock(Math.max(0, dur - current))}` : '-0:00';
+
+        v1ProgressFillEl.style.width = widthStr;
+        v1ElapsedEl.textContent = elStr;
+        v1RemainingEl.textContent = remStr;
+
+        v2ProgressFillEl.style.width = widthStr;
+        v2ElapsedEl.textContent = elStr;
+        v2RemainingEl.textContent = remStr;
       }
 
       function drawSpeakerSvg(svgNode, effVol, isMuted) {
@@ -843,11 +1593,106 @@
         volumePctEl.textContent = `${effVol}%`;
         volumeHitEl.setAttribute('aria-valuenow', String(effVol));
         volumeHitEl.title = state.muted ? 'Muted' : `Volume: ${effVol}%`;
-        volToggleBtn.title = state.muted ? 'Volume (Muted)' : `Volume (${effVol}%)`;
+        v1VolBtn.title = state.muted ? 'Volume (Muted)' : `Volume (${effVol}%)`;
+        v2VolBtn.title = state.muted ? 'Volume (Muted)' : `Volume (${effVol}%)`;
         muteBtn.classList.toggle('is-muted', Boolean(state.muted || effVol === 0));
         muteBtn.title = state.muted || effVol === 0 ? 'Unmute' : 'Mute';
         drawSpeakerSvg(muteSvg, effVol, state.muted);
-        drawSpeakerSvg(volToggleSvg, effVol, state.muted);
+        drawSpeakerSvg(v1VolSvg, effVol, state.muted);
+        drawSpeakerSvg(v2VolSvg, effVol, state.muted);
+      }
+
+      function applyCastState(nextCast) {
+        if (!nextCast) return;
+        castState = nextCast;
+        const isCasting = castState.state === 'connected' && castState.activeDevice;
+        v2CastBtn.classList.toggle('is-on', Boolean(isCasting));
+        v2CastBtn.title = isCasting
+          ? `Casting to ${castState.activeDevice.name}`
+          : 'Cast to Device';
+        v2QualityLabelEl.textContent = isCasting
+          ? `Casting: ${castState.activeDevice.name}`
+          : 'Wired Music';
+      }
+
+      function applyTrack(nextTrack) {
+        if (!nextTrack) return;
+        const trackChanged = nextTrack.videoId && nextTrack.videoId !== state.videoId;
+        const incomingVol = Number.isFinite(nextTrack.volume)
+          ? Math.max(0, Math.min(100, Math.round(nextTrack.volume)))
+          : state.volume;
+        const incomingMuted =
+          typeof nextTrack.muted === 'boolean' ? nextTrack.muted : state.muted;
+
+        state = {
+          title: nextTrack.title || 'Wired Music',
+          artist: nextTrack.artist || 'Wired Music',
+          album: nextTrack.album || '',
+          videoId: nextTrack.videoId || '',
+          thumbnail: nextTrack.thumbnail || '',
+          songUrl: nextTrack.songUrl || '',
+          isPlaying: Boolean(nextTrack.isPlaying),
+          currentTime: Number.isFinite(nextTrack.currentTime) ? nextTrack.currentTime : 0,
+          duration: Number.isFinite(nextTrack.duration) ? nextTrack.duration : 0,
+          shuffle: Boolean(nextTrack.shuffle),
+          repeatMode: nextTrack.repeatMode || 'NONE',
+          liked: Boolean(nextTrack.liked),
+          volume: isDraggingVolume ? state.volume : incomingVol,
+          muted: isDraggingVolume ? state.muted : incomingMuted,
+          updatedAt: Date.now(),
+        };
+
+        const subtitle =
+          state.album && state.album.toLowerCase() !== state.title.toLowerCase()
+            ? `${state.artist} \u2014 ${state.album}`
+            : state.artist;
+
+        titleEl.textContent = state.title;
+        subEl.textContent = subtitle;
+        v2TitleEl.textContent = state.title;
+        v2SubEl.textContent = subtitle;
+
+        const artSrc = state.thumbnail || fallbackLogo;
+        if (artSrc && coverEl.src !== artSrc) coverEl.src = artSrc;
+        if (artSrc && v2ArtBgEl.src !== artSrc) v2ArtBgEl.src = artSrc;
+
+        if (state.thumbnail) {
+          artBackdropEl.style.backgroundImage = `url("${state.thumbnail.replace(/"/g, '\\"')}")`;
+          artBackdropEl.style.opacity = '0.26';
+        } else {
+          artBackdropEl.style.backgroundImage = 'none';
+          artBackdropEl.style.opacity = '0';
+        }
+
+        renderPlayIcon(v1PlaySvg, state.isPlaying);
+        renderPlayIcon(v2PlaySvg, state.isPlaying);
+
+        for (const sb of [v1ShuffleBtn, v2ShuffleBtn]) {
+          sb.classList.toggle('is-on', state.shuffle);
+        }
+        const repOn = state.repeatMode === 'ALL' || state.repeatMode === 'ONE';
+        const repOne = state.repeatMode === 'ONE';
+        for (const rb of [v1RepeatBtn, v2RepeatBtn]) {
+          rb.classList.toggle('is-on', repOn);
+          rb.classList.toggle('repeat-one', repOne);
+        }
+
+        v2LikeBtn.classList.toggle('is-liked', state.liked);
+        renderProgress();
+        renderVolume();
+        syncProgressTimer();
+
+        if (trackChanged && activeDrawer) {
+          loadDrawerContent(activeDrawer);
+        }
+      }
+
+      function setPinned(pinned) {
+        const on = Boolean(pinned);
+        pinBtn.classList.toggle('is-on', on);
+        pinBtn.title = on ? 'Pinned on top (click to unpin)' : 'Pin always on top';
+        v2PinBtn.classList.toggle('is-on', on);
+        v2PinBtn.title = on ? 'Pinned on top (click to unpin)' : 'Pin always on top';
       }
 
       function clearVolumeHideTimer() {
@@ -859,14 +1704,17 @@
 
       function openVolumePopover() {
         clearVolumeHideTimer();
+        closeMoreMenu();
         volumePopoverEl.classList.add('is-open');
-        volToggleBtn.classList.add('is-on');
+        v1VolBtn.classList.add('is-on');
+        v2VolBtn.classList.add('is-on');
       }
 
       function closeVolumePopover() {
         clearVolumeHideTimer();
         volumePopoverEl.classList.remove('is-open');
-        volToggleBtn.classList.remove('is-on');
+        v1VolBtn.classList.remove('is-on');
+        v2VolBtn.classList.remove('is-on');
       }
 
       function scheduleVolumeAutoHide(delayMs = 1200) {
@@ -880,100 +1728,164 @@
         }, delayMs);
       }
 
-      function applyTrack(nextTrack) {
-        if (!nextTrack) return;
-        const incomingVol = Number.isFinite(nextTrack.volume)
-          ? Math.max(0, Math.min(100, Math.round(nextTrack.volume)))
-          : state.volume;
-        const incomingMuted =
-          typeof nextTrack.muted === 'boolean' ? nextTrack.muted : state.muted;
-        state = {
-          title: nextTrack.title || 'Wired Music',
-          artist: nextTrack.artist || 'Wired Music',
-          album: nextTrack.album || '',
-          thumbnail: nextTrack.thumbnail || '',
-          isPlaying: Boolean(nextTrack.isPlaying),
-          currentTime: Number.isFinite(nextTrack.currentTime) ? nextTrack.currentTime : 0,
-          duration: Number.isFinite(nextTrack.duration) ? nextTrack.duration : 0,
-          shuffle: Boolean(nextTrack.shuffle),
-          repeatMode: nextTrack.repeatMode || 'NONE',
-          volume: isDraggingVolume ? state.volume : incomingVol,
-          muted: isDraggingVolume ? state.muted : incomingMuted,
-          updatedAt: Date.now(),
+      function closeMoreMenu() {
+        v2MoreMenuEl.classList.remove('is-open');
+      }
+
+      function closeDrawer() {
+        activeDrawer = null;
+        v2DrawerEl.classList.remove('is-open');
+        v2LyricsBtn.classList.remove('is-on');
+        v2QueueBtn.classList.remove('is-on');
+      }
+
+      async function loadDrawerContent(kind) {
+        while (v2DrawerBodyEl.firstChild) v2DrawerBodyEl.removeChild(v2DrawerBodyEl.firstChild);
+        const loading = document.createElement('div');
+        loading.className = 'v2-empty-msg';
+        loading.textContent = kind === 'lyrics' ? 'Loading lyrics...' : 'Loading queue...';
+        v2DrawerBodyEl.appendChild(loading);
+
+        if (kind === 'lyrics') {
+          v2DrawerTitleEl.textContent = 'Lyrics';
+          try {
+            const res = await window.wmMini.requestLyrics();
+            while (v2DrawerBodyEl.firstChild) v2DrawerBodyEl.removeChild(v2DrawerBodyEl.firstChild);
+            if (res && res.lyrics && res.lyrics.trim()) {
+              const p = document.createElement('pre');
+              p.className = 'v2-lyrics-text';
+              p.textContent = res.lyrics.trim();
+              v2DrawerBodyEl.appendChild(p);
+            } else {
+              const empty = document.createElement('div');
+              empty.className = 'v2-empty-msg';
+              empty.textContent = 'No lyrics available for this track.';
+              v2DrawerBodyEl.appendChild(empty);
+            }
+          } catch (_e) {
+            loading.textContent = 'Could not load lyrics.';
+          }
+        } else if (kind === 'queue') {
+          v2DrawerTitleEl.textContent = 'Up Next';
+          try {
+            const items = await window.wmMini.requestQueue();
+            while (v2DrawerBodyEl.firstChild) v2DrawerBodyEl.removeChild(v2DrawerBodyEl.firstChild);
+            if (!Array.isArray(items) || items.length === 0) {
+              const empty = document.createElement('div');
+              empty.className = 'v2-empty-msg';
+              empty.textContent = 'Queue is empty. Play a mix or playlist in Wired Music.';
+              v2DrawerBodyEl.appendChild(empty);
+              return;
+            }
+            for (const item of items) {
+              const row = document.createElement('button');
+              row.type = 'button';
+              row.className = `v2-queue-item${item.selected ? ' is-current' : ''}`;
+              row.addEventListener('click', () => {
+                window.wmMini.playQueueIndex(item.index);
+              });
+
+              const thumb = document.createElement('img');
+              thumb.className = 'v2-queue-thumb';
+              thumb.loading = 'lazy';
+              thumb.referrerPolicy = 'no-referrer';
+              thumb.src = item.thumbnail || fallbackLogo;
+              thumb.alt = '';
+              thumb.onerror = () => {
+                if (fallbackLogo && thumb.src !== fallbackLogo) {
+                  thumb.src = fallbackLogo;
+                }
+              };
+
+              const meta = document.createElement('div');
+              meta.className = 'v2-queue-meta';
+              const qt = document.createElement('div');
+              qt.className = 'v2-queue-title';
+              qt.textContent = item.title || 'Unknown Track';
+              const qa = document.createElement('div');
+              qa.className = 'v2-queue-artist';
+              qa.textContent = item.artist || 'Wired Music';
+              meta.appendChild(qt);
+              meta.appendChild(qa);
+
+              const dur = document.createElement('div');
+              dur.className = 'v2-queue-dur';
+              dur.textContent = item.duration || '';
+
+              row.appendChild(thumb);
+              row.appendChild(meta);
+              row.appendChild(dur);
+              v2DrawerBodyEl.appendChild(row);
+            }
+          } catch (_e) {
+            loading.textContent = 'Could not load queue.';
+          }
+        }
+      }
+
+      function toggleDrawer(kind) {
+        closeVolumePopover();
+        closeMoreMenu();
+        if (activeDrawer === kind) {
+          closeDrawer();
+          return;
+        }
+        activeDrawer = kind;
+        v2DrawerEl.classList.add('is-open');
+        v2LyricsBtn.classList.toggle('is-on', kind === 'lyrics');
+        v2QueueBtn.classList.toggle('is-on', kind === 'queue');
+        loadDrawerContent(kind);
+      }
+
+      // Seek scrubbing (shared between V1 & V2)
+      function bindProgressScrubber(hitEl) {
+        const computeRatio = (clientX) => {
+          const rect = hitEl.getBoundingClientRect();
+          if (!rect.width) return 0;
+          return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
         };
 
-        titleEl.textContent = state.title;
-        const subtitle =
-          state.album && state.album.toLowerCase() !== state.title.toLowerCase()
-            ? `${state.artist} \u2014 ${state.album}`
-            : state.artist;
-        subEl.textContent = subtitle;
-
-        const artSrc = state.thumbnail || fallbackLogo;
-        if (artSrc && coverEl.src !== artSrc) {
-          coverEl.src = artSrc;
-        }
-        if (state.thumbnail) {
-          artBackdropEl.style.backgroundImage = `url("${state.thumbnail.replace(/"/g, '\\"')}")`;
-          artBackdropEl.style.opacity = '0.26';
-        } else {
-          artBackdropEl.style.backgroundImage = 'none';
-          artBackdropEl.style.opacity = '0';
-        }
-
-        renderPlayIcon(state.isPlaying);
-        shuffleBtn.classList.toggle('is-on', state.shuffle);
-        repeatBtn.classList.toggle('is-on', state.repeatMode === 'ALL' || state.repeatMode === 'ONE');
-        repeatBtn.classList.toggle('repeat-one', state.repeatMode === 'ONE');
-        renderProgress();
-        renderVolume();
-      }
-
-      function setPinned(pinned) {
-        pinBtn.classList.toggle('active', Boolean(pinned));
-        pinBtn.title = pinned ? 'Pinned on top (click to unpin)' : 'Pin always on top';
-      }
-
-      function computeRatioFromPointer(clientX) {
-        const rect = progressHitEl.getBoundingClientRect();
-        if (!rect.width) return 0;
-        return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      }
-
-      progressHitEl.addEventListener('pointerdown', (e) => {
-        if (!state.duration || state.duration <= 0) return;
-        isDragging = true;
-        progressHitEl.classList.add('dragging');
-        progressHitEl.setPointerCapture(e.pointerId);
-        dragRatio = computeRatioFromPointer(e.clientX);
-        renderProgress();
-      });
-
-      progressHitEl.addEventListener('pointermove', (e) => {
-        if (!isDragging) return;
-        dragRatio = computeRatioFromPointer(e.clientX);
-        renderProgress();
-      });
-
-      function finishDrag(e) {
-        if (!isDragging) return;
-        isDragging = false;
-        progressHitEl.classList.remove('dragging');
-        try {
-          progressHitEl.releasePointerCapture(e.pointerId);
-        } catch (_err) {}
-        if (state.duration > 0) {
-          const seekSec = Math.round(state.duration * dragRatio * 10) / 10;
-          state.currentTime = seekSec;
-          state.updatedAt = Date.now();
+        hitEl.addEventListener('pointerdown', (e) => {
+          if (!state.duration || state.duration <= 0) return;
+          isDragging = true;
+          activeProgressEl = hitEl;
+          hitEl.classList.add('dragging');
+          hitEl.setPointerCapture(e.pointerId);
+          dragRatio = computeRatio(e.clientX);
           renderProgress();
-          window.wmMini.sendControl('seek', seekSec);
-        }
+        });
+
+        hitEl.addEventListener('pointermove', (e) => {
+          if (!isDragging || activeProgressEl !== hitEl) return;
+          dragRatio = computeRatio(e.clientX);
+          renderProgress();
+        });
+
+        const finishSeek = (e) => {
+          if (!isDragging || activeProgressEl !== hitEl) return;
+          isDragging = false;
+          activeProgressEl = null;
+          hitEl.classList.remove('dragging');
+          try {
+            hitEl.releasePointerCapture(e.pointerId);
+          } catch (_err) {}
+          if (state.duration > 0) {
+            const seekSec = Math.round(state.duration * dragRatio * 10) / 10;
+            state.currentTime = seekSec;
+            state.updatedAt = Date.now();
+            renderProgress();
+            window.wmMini.sendControl('seek', seekSec);
+          }
+        };
+
+        hitEl.addEventListener('pointerup', finishSeek);
+        hitEl.addEventListener('pointercancel', finishSeek);
       }
 
-      progressHitEl.addEventListener('pointerup', finishDrag);
-      progressHitEl.addEventListener('pointercancel', finishDrag);
+      bindProgressScrubber(v1ProgressHitEl);
+      bindProgressScrubber(v2ProgressHitEl);
 
+      // Volume Drag & Popover
       function computeVolumeFromPointer(clientX) {
         const rect = volumeHitEl.getBoundingClientRect();
         if (!rect.width) return 100;
@@ -1044,14 +1956,16 @@
         }
       });
 
-      volToggleBtn.addEventListener('click', (e) => {
+      const toggleVolumePopover = (e) => {
         e.stopPropagation();
         if (volumePopoverEl.classList.contains('is-open')) {
           closeVolumePopover();
         } else {
           openVolumePopover();
         }
-      });
+      };
+      v1VolBtn.addEventListener('click', toggleVolumePopover);
+      v2VolBtn.addEventListener('click', toggleVolumePopover);
 
       muteBtn.addEventListener('click', () => {
         state.muted = !state.muted;
@@ -1061,9 +1975,20 @@
       });
 
       document.addEventListener('pointerdown', (e) => {
-        if (!volumePopoverEl.classList.contains('is-open')) return;
-        if (!volumePopoverEl.contains(e.target) && !volToggleBtn.contains(e.target)) {
+        if (
+          volumePopoverEl.classList.contains('is-open') &&
+          !volumePopoverEl.contains(e.target) &&
+          !v1VolBtn.contains(e.target) &&
+          !v2VolBtn.contains(e.target)
+        ) {
           closeVolumePopover();
+        }
+        if (
+          v2MoreMenuEl.classList.contains('is-open') &&
+          !v2MoreMenuEl.contains(e.target) &&
+          !v2MoreBtn.contains(e.target)
+        ) {
+          closeMoreMenu();
         }
       });
 
@@ -1071,35 +1996,93 @@
         if (e.key === 'Escape') {
           if (volumePopoverEl.classList.contains('is-open')) {
             e.preventDefault();
-            e.stopPropagation();
             closeVolumePopover();
+          } else if (v2MoreMenuEl.classList.contains('is-open')) {
+            e.preventDefault();
+            closeMoreMenu();
+          } else if (activeDrawer) {
+            e.preventDefault();
+            closeDrawer();
           } else {
             window.wmMini.sendControl('expand');
           }
         }
       });
 
-      renderVolume();
-
-      shuffleBtn.addEventListener('click', () => window.wmMini.sendControl('shuffle'));
-      prevBtn.addEventListener('click', () => window.wmMini.sendControl('prev'));
-      playBtn.addEventListener('click', () => window.wmMini.sendControl('play-pause'));
-      nextBtn.addEventListener('click', () => window.wmMini.sendControl('next'));
-      repeatBtn.addEventListener('click', () => window.wmMini.sendControl('repeat'));
+      // V1 & V2 Transport + Actions
+      v1ShuffleBtn.addEventListener('click', () => window.wmMini.sendControl('shuffle'));
+      v1PrevBtn.addEventListener('click', () => window.wmMini.sendControl('prev'));
+      v1PlayBtn.addEventListener('click', () => window.wmMini.sendControl('play-pause'));
+      v1NextBtn.addEventListener('click', () => window.wmMini.sendControl('next'));
+      v1RepeatBtn.addEventListener('click', () => window.wmMini.sendControl('repeat'));
       pinBtn.addEventListener('click', () => window.wmMini.sendControl('toggle-pin'));
       expandBtn.addEventListener('click', () => window.wmMini.sendControl('expand'));
-      coverWrapEl.addEventListener('click', () => window.wmMini.sendControl('expand'));
-      closeBtn.addEventListener('click', () => window.wmMini.sendControl('close'));
+      coverWrapEl.addEventListener('click', () => window.wmMini.setMode('artwork'));
 
-      setInterval(() => {
-        if (!isDragging && state.isPlaying && state.duration > 0) {
-          renderProgress();
+      v2ShuffleBtn.addEventListener('click', () => window.wmMini.sendControl('shuffle'));
+      v2PrevBtn.addEventListener('click', () => window.wmMini.sendControl('prev'));
+      v2PlayBtn.addEventListener('click', () => window.wmMini.sendControl('play-pause'));
+      v2NextBtn.addEventListener('click', () => window.wmMini.sendControl('next'));
+      v2RepeatBtn.addEventListener('click', () => window.wmMini.sendControl('repeat'));
+      v2PinBtn.addEventListener('click', () => window.wmMini.sendControl('toggle-pin'));
+      v2ExpandBtn.addEventListener('click', () => window.wmMini.sendControl('expand'));
+      v2CompactBtn.addEventListener('click', () => window.wmMini.setMode('compact'));
+      v2LyricsBtn.addEventListener('click', () => toggleDrawer('lyrics'));
+      v2QueueBtn.addEventListener('click', () => toggleDrawer('queue'));
+      v2DrawerCloseBtn.addEventListener('click', closeDrawer);
+      v2CastBtn.addEventListener('click', () => window.wmMini.openCast());
+      v2LikeBtn.addEventListener('click', () => window.wmMini.sendControl('toggle-like'));
+
+      v2MoreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeVolumePopover();
+        v2MoreMenuEl.classList.toggle('is-open');
+      });
+
+      document.getElementById('v2-opt-compact').addEventListener('click', () => {
+        closeMoreMenu();
+        window.wmMini.setMode('compact');
+      });
+      document.getElementById('v2-opt-expand').addEventListener('click', () => {
+        closeMoreMenu();
+        window.wmMini.sendControl('expand');
+      });
+      document.getElementById('v2-opt-pin').addEventListener('click', () => {
+        closeMoreMenu();
+        window.wmMini.sendControl('toggle-pin');
+      });
+      document.getElementById('v2-opt-copy').addEventListener('click', () => {
+        closeMoreMenu();
+        if (state.songUrl && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(state.songUrl).catch(() => {});
         }
-      }, 250);
+      });
+
+      let progressTickTimer = null;
+
+      function syncProgressTimer() {
+        const shouldTick = Boolean(state.isPlaying && state.duration > 0);
+        if (shouldTick && !progressTickTimer) {
+          progressTickTimer = setInterval(() => {
+            if (state.isPlaying && state.duration > 0) {
+              if (!isDragging) renderProgress();
+            } else {
+              syncProgressTimer();
+            }
+          }, 500);
+        } else if (!shouldTick && progressTickTimer) {
+          clearInterval(progressTickTimer);
+          progressTickTimer = null;
+        }
+      }
+
+      renderVolume();
 
       window.wmMini.onTrackUpdate(applyTrack);
       window.wmMini.onThemeUpdate(applyTheme);
       window.wmMini.onPinUpdate(setPinned);
+      window.wmMini.onModeUpdate(setModeUi);
+      window.wmMini.onCastStateUpdate(applyCastState);
 
       window.wmMini
         .getInitialState()
@@ -1108,10 +2091,14 @@
           if (init.logoDataUrl) {
             fallbackLogo = init.logoDataUrl;
             brandMarkEl.src = init.logoDataUrl;
+            v2BrandMarkEl.src = init.logoDataUrl;
             if (!coverEl.src) coverEl.src = init.logoDataUrl;
+            if (!v2ArtBgEl.src) v2ArtBgEl.src = init.logoDataUrl;
           }
           if (init.theme) applyTheme(init.theme);
           setPinned(init.pinned !== false);
+          if (init.mode) setModeUi(init.mode);
+          if (init.castState) applyCastState(init.castState);
           if (init.track) applyTrack(init.track);
         })
         .catch(() => {});

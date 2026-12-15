@@ -560,12 +560,25 @@ function getMainWorldTrackBridgeScript() {
       };
     }
 
-    function publishSnapshot(overrideMeta) {
+    let lastPublishedSig = '';
+
+    function publishSnapshot(overrideMeta, force = false) {
       try {
+        const payload = readMetadataSnapshot(overrideMeta);
+        const title = (payload.mediaSession && payload.mediaSession.title) || (payload.videoData && payload.videoData.title) || '';
+        const artist = (payload.mediaSession && payload.mediaSession.artist) || (payload.videoData && payload.videoData.author) || '';
+        const vid = (payload.videoData && payload.videoData.video_id) || '';
+        const secBucket = Number.isFinite(payload.currentTime) ? Math.floor(payload.currentTime / 2) : -1;
+        const sig = title + '|' + artist + '|' + vid + '|' + payload.playerState + '|' + payload.volume + '|' + payload.muted + '|' + payload.isAd + '|' + secBucket;
+
+        if (!force && payload.playerState !== 1 && sig === lastPublishedSig) {
+          return;
+        }
+        lastPublishedSig = sig;
         window.postMessage(
           {
             source: 'wired-music-track-bridge',
-            payload: readMetadataSnapshot(overrideMeta),
+            payload,
           },
           '*'
         );
@@ -585,7 +598,7 @@ function getMainWorldTrackBridgeScript() {
             get: metaDesc.get,
             set(nextMeta) {
               const res = metaDesc.set.call(this, nextMeta);
-              publishSnapshot(nextMeta);
+              publishSnapshot(nextMeta, true);
               return res;
             },
           });
@@ -594,7 +607,7 @@ function getMainWorldTrackBridgeScript() {
     } catch (_err) {}
 
     window.addEventListener('wm-request-track-sync', () => {
-      publishSnapshot();
+      publishSnapshot(undefined, true);
     });
 
     window.addEventListener('message', (event) => {
@@ -618,7 +631,7 @@ function getMainWorldTrackBridgeScript() {
             } else if (video) {
               video.currentTime = sec;
             }
-            publishSnapshot();
+            publishSnapshot(undefined, true);
           } else if (action === 'volume') {
             const vol = Math.max(0, Math.min(100, Math.round(Number(event.data.volume))));
             if (!Number.isFinite(vol)) return;
@@ -632,7 +645,7 @@ function getMainWorldTrackBridgeScript() {
               video.volume = vol / 100;
               if (vol > 0) video.muted = false;
             }
-            publishSnapshot();
+            publishSnapshot(undefined, true);
           } else if (action === 'toggle-mute') {
             if (player && typeof player.isMuted === 'function') {
               if (player.isMuted()) {
@@ -643,15 +656,114 @@ function getMainWorldTrackBridgeScript() {
             } else if (video) {
               video.muted = !video.muted;
             }
-            publishSnapshot();
+            publishSnapshot(undefined, true);
           }
         } catch (_e) {}
+      } else if (
+        event.source === window &&
+        event.data &&
+        event.data.source === 'wired-music-queue-req'
+      ) {
+        const items = [];
+        try {
+          const queueRoot =
+            document.querySelector('ytmusic-player-queue #contents') ||
+            document.querySelector('ytmusic-player-queue');
+          const readRunsText = (obj) => {
+            if (!obj) return '';
+            if (typeof obj.simpleText === 'string') return obj.simpleText.trim();
+            if (Array.isArray(obj.runs)) {
+              return obj.runs.map((r) => (r && r.text) || '').join('').trim();
+            }
+            return '';
+          };
+          if (queueRoot) {
+            const rows = Array.from(queueRoot.querySelectorAll('ytmusic-player-queue-item')).slice(0, 60);
+            for (let index = 0; index < rows.length; index++) {
+              const row = rows[index];
+              let d = row.data || (row.__data && row.__data.data) || null;
+              if (d && d.playlistPanelVideoRenderer) d = d.playlistPanelVideoRenderer;
+              if (d && d.primaryRenderer && d.primaryRenderer.playlistPanelVideoRenderer) {
+                d = d.primaryRenderer.playlistPanelVideoRenderer;
+              }
+              const titleEl = row.querySelector('.song-title, yt-formatted-string.song-title');
+              const bylineEl = row.querySelector('.byline, yt-formatted-string.byline');
+              const durEl = row.querySelector('.duration, yt-formatted-string.duration');
+              const title =
+                (titleEl && titleEl.textContent ? titleEl.textContent.trim() : '') ||
+                readRunsText(d && d.title);
+              const artist =
+                (bylineEl && bylineEl.textContent ? bylineEl.textContent.trim() : '') ||
+                readRunsText(d && (d.shortBylineText || d.longBylineText));
+              const duration =
+                (durEl && durEl.textContent ? durEl.textContent.trim() : '') ||
+                readRunsText(d && d.lengthText);
+
+              let thumbnail = '';
+              const imgEl = row.querySelector('img');
+              const rawImgSrc =
+                (imgEl && typeof imgEl.src === 'string' && imgEl.src) ||
+                (imgEl && imgEl.getAttribute && imgEl.getAttribute('src')) ||
+                '';
+              if (rawImgSrc && (rawImgSrc.startsWith('https://') || rawImgSrc.startsWith('//'))) {
+                thumbnail = rawImgSrc.startsWith('//') ? 'https:' + rawImgSrc : rawImgSrc;
+              }
+
+              if (!thumbnail && d && d.thumbnail && Array.isArray(d.thumbnail.thumbnails) && d.thumbnail.thumbnails.length > 0) {
+                for (let ti = d.thumbnail.thumbnails.length - 1; ti >= 0; ti--) {
+                  const u = d.thumbnail.thumbnails[ti] && d.thumbnail.thumbnails[ti].url;
+                  if (typeof u === 'string' && (u.startsWith('https://') || u.startsWith('//'))) {
+                    thumbnail = u.startsWith('//') ? 'https:' + u : u;
+                    break;
+                  }
+                }
+              }
+
+              if (!thumbnail) {
+                let vid =
+                  (d && (d.videoId || (d.navigationEndpoint && d.navigationEndpoint.watchEndpoint && d.navigationEndpoint.watchEndpoint.videoId))) ||
+                  '';
+                if (!vid) {
+                  const link = row.querySelector('a[href*="watch?v="]');
+                  if (link && link.href) {
+                    const m = link.href.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+                    if (m) vid = m[1];
+                  }
+                }
+                if (/^[a-zA-Z0-9_-]{11}$/.test(vid)) {
+                  thumbnail = 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg';
+                }
+              }
+
+              if (thumbnail) {
+                thumbnail = thumbnail.replace(/w\\d+-h\\d+/g, 'w120-h120');
+              }
+
+              items.push({
+                index,
+                title,
+                artist,
+                duration,
+                thumbnail,
+                selected: row.hasAttribute('selected') || Boolean(d && d.selected),
+              });
+            }
+          }
+        } catch (_e) {}
+        window.postMessage(
+          {
+            source: 'wired-music-queue-res',
+            reqId: event.data.reqId,
+            items,
+          },
+          '*'
+        );
       }
     });
 
     setInterval(() => {
-      publishSnapshot();
-    }, 1500);
+      publishSnapshot(undefined, false);
+    }, 3000);
   })();`;
 }
 

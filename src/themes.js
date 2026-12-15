@@ -209,7 +209,196 @@ body::after {
     },
     customCss: '',
   },
+  {
+    id: 'coffee-espresso',
+    name: 'Espresso Mocha',
+    description: 'Rich roasted dark brown with warm amber and gold highlights',
+    builtin: true,
+    mode: 'dark',
+    colors: {
+      bg: '#120e0b',
+      surface: '#1c1612',
+      surfaceHover: '#2b221c',
+      playerBar: '#17120e',
+      accent: '#d97706',
+      accentSecondary: '#f59e0b',
+      text: '#f8f1e7',
+      textMuted: '#a89684',
+    },
+    effects: {
+      glassmorphism: true,
+      accentGlow: true,
+      wallpaperUrl: '',
+      wallpaperOpacity: 0.22,
+      wallpaperBlur: 8,
+    },
+    customCss: '',
+  },
+  {
+    id: 'wired-daylight',
+    name: 'Wired Daylight',
+    description: 'Crisp porcelain white with the signature Wired pink-to-orange accent',
+    builtin: true,
+    mode: 'light',
+    colors: {
+      bg: '#f7f6fb',
+      surface: '#ffffff',
+      surfaceHover: '#efeaf8',
+      playerBar: '#ffffff',
+      accent: '#ec2c69',
+      accentSecondary: '#f97316',
+      text: '#181326',
+      textMuted: '#64597a',
+    },
+    effects: {
+      glassmorphism: true,
+      accentGlow: false,
+      wallpaperUrl: '',
+      wallpaperOpacity: 0.16,
+      wallpaperBlur: 8,
+    },
+    customCss: '',
+  },
+  {
+    id: 'cloud-minimal',
+    name: 'Cloud Light',
+    description: 'Clean bright minimal daylight mode with vivid ruby highlights',
+    builtin: true,
+    mode: 'light',
+    colors: {
+      bg: '#f8f9fb',
+      surface: '#ffffff',
+      surfaceHover: '#eef0f5',
+      playerBar: '#ffffff',
+      accent: '#e11d48',
+      accentSecondary: '#fb7185',
+      text: '#111827',
+      textMuted: '#6b7280',
+    },
+    effects: {
+      glassmorphism: false,
+      accentGlow: false,
+      wallpaperUrl: '',
+      wallpaperOpacity: 0.16,
+      wallpaperBlur: 8,
+    },
+    customCss: '',
+  },
+  {
+    id: 'sakura-blossom',
+    name: 'Sakura Blossom',
+    description: 'Soft blush-white aesthetic with cherry blossom rose accents',
+    builtin: true,
+    mode: 'light',
+    colors: {
+      bg: '#fdf6f9',
+      surface: '#ffffff',
+      surfaceHover: '#f9e6ef',
+      playerBar: '#fff9fb',
+      accent: '#db2777',
+      accentSecondary: '#f472b6',
+      text: '#2b1423',
+      textMuted: '#7d566d',
+    },
+    effects: {
+      glassmorphism: true,
+      accentGlow: false,
+      wallpaperUrl: '',
+      wallpaperOpacity: 0.16,
+      wallpaperBlur: 8,
+    },
+    customCss: '',
+  },
+  {
+    id: 'warm-latte',
+    name: 'Warm Latte',
+    description: 'Cozy cream-paper light palette with terracotta & caramel accents',
+    builtin: true,
+    mode: 'light',
+    colors: {
+      bg: '#f7f2ea',
+      surface: '#fdfaf5',
+      surfaceHover: '#efe5d8',
+      playerBar: '#fbf6ee',
+      accent: '#c2410c',
+      accentSecondary: '#ea580c',
+      text: '#29211a',
+      textMuted: '#786858',
+    },
+    effects: {
+      glassmorphism: false,
+      accentGlow: false,
+      wallpaperUrl: '',
+      wallpaperOpacity: 0.16,
+      wallpaperBlur: 8,
+    },
+    customCss: '',
+  },
+  {
+    id: 'glacier-mint',
+    name: 'Glacier Mint',
+    description: 'Airy ice-blue and seafoam light theme with crisp teal accents',
+    builtin: true,
+    mode: 'light',
+    colors: {
+      bg: '#f2f9f9',
+      surface: '#ffffff',
+      surfaceHover: '#e0f2f1',
+      playerBar: '#f8fcfc',
+      accent: '#0d9488',
+      accentSecondary: '#0ea5e9',
+      text: '#102a2e',
+      textMuted: '#54747a',
+    },
+    effects: {
+      glassmorphism: true,
+      accentGlow: false,
+      wallpaperUrl: '',
+      wallpaperOpacity: 0.16,
+      wallpaperBlur: 8,
+    },
+    customCss: '',
+  },
+  {
+    id: 'lavender-mist',
+    name: 'Lavender Mist',
+    description: 'Soft periwinkle daylight palette with vivid violet-indigo accents',
+    builtin: true,
+    mode: 'light',
+    colors: {
+      bg: '#f5f3ff',
+      surface: '#ffffff',
+      surfaceHover: '#eae4ff',
+      playerBar: '#faf8ff',
+      accent: '#7c3aed',
+      accentSecondary: '#6366f1',
+      text: '#1e1633',
+      textMuted: '#695d87',
+    },
+    effects: {
+      glassmorphism: true,
+      accentGlow: false,
+      wallpaperUrl: '',
+      wallpaperOpacity: 0.16,
+      wallpaperBlur: 8,
+    },
+    customCss: '',
+  },
 ];
+
+function isLightHex(hex) {
+  if (typeof hex !== 'string') return false;
+  let clean = hex.trim().replace(/^#/, '');
+  if (clean.length === 3) {
+    clean = clean.split('').map((c) => c + c).join('');
+  }
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.58;
+}
 
 function hexToRgba(hex, alpha) {
   if (typeof hex !== 'string') return `rgba(255, 71, 126, ${alpha})`;
@@ -253,6 +442,7 @@ function normalizeTheme(raw, forceCustom = false) {
   const base = BUILTIN_THEMES[0];
   const colors = raw && raw.colors ? raw.colors : {};
   const effects = raw && raw.effects ? raw.effects : {};
+  const bgHex = sanitizeHex(colors.bg, base.colors.bg);
 
   return {
     id:
@@ -267,10 +457,11 @@ function normalizeTheme(raw, forceCustom = false) {
       typeof raw?.description === 'string'
         ? raw.description.trim().slice(0, 120)
         : 'Custom Wired Music theme',
+    mode: isLightHex(bgHex) ? 'light' : 'dark',
     builtin: forceCustom ? false : Boolean(raw?.builtin),
     isNativeDefault: forceCustom ? false : Boolean(raw?.isNativeDefault),
     colors: {
-      bg: sanitizeHex(colors.bg, base.colors.bg),
+      bg: bgHex,
       surface: sanitizeHex(colors.surface, base.colors.surface),
       surfaceHover: sanitizeHex(colors.surfaceHover, base.colors.surfaceHover),
       playerBar: sanitizeHex(colors.playerBar, base.colors.playerBar),
@@ -348,24 +539,35 @@ function generateThemeCSS(themeInput) {
 
   const c = theme.colors;
   const fx = theme.effects;
+  const isLight = isLightHex(c.bg);
   const hasWallpaper = Boolean(fx.wallpaperUrl);
 
-  const bgMain = hasWallpaper ? hexToRgba(c.bg, 0.72) : c.bg;
-  const surfaceBg = fx.glassmorphism ? hexToRgba(c.surface, 0.82) : c.surface;
-  const playerBg = fx.glassmorphism ? hexToRgba(c.playerBar, 0.84) : c.playerBar;
-  const navBg = fx.glassmorphism ? hexToRgba(c.playerBar, 0.80) : c.playerBar;
-  const borderSubtle = hexToRgba(c.accent, 0.22);
-  const borderHairline = hexToRgba(c.text, 0.09);
-  const accentSoft = hexToRgba(c.accent, 0.18);
+  const bgMain = hasWallpaper ? hexToRgba(c.bg, isLight ? 0.84 : 0.72) : c.bg;
+  const surfaceBg = fx.glassmorphism
+    ? hexToRgba(c.surface, isLight ? 0.94 : 0.92)
+    : c.surface;
+  const playerBg = fx.glassmorphism
+    ? hexToRgba(c.playerBar, isLight ? 0.95 : 0.93)
+    : c.playerBar;
+  const navBg = fx.glassmorphism
+    ? hexToRgba(c.playerBar, isLight ? 0.94 : 0.92)
+    : c.playerBar;
+  const borderSubtle = hexToRgba(c.accent, isLight ? 0.20 : 0.22);
+  const borderHairline = hexToRgba(c.text, isLight ? 0.10 : 0.09);
+  const accentSoft = hexToRgba(c.accent, isLight ? 0.12 : 0.18);
   const accentGlowShadow = fx.accentGlow
     ? `0 0 14px ${hexToRgba(c.accent, 0.55)}`
     : 'none';
   const isPureOled = c.bg.toLowerCase() === '#000000' && theme.id === 'oled-black';
   const smoothPageGradient = isPureOled
     ? `linear-gradient(160deg, ${hexToRgba(c.accent, 0.08)} 0%, #000000 45%, #000000 100%)`
-    : `radial-gradient(ellipse 85% 65% at 18% 0%, ${hexToRgba(c.accent, 0.20)} 0%, transparent 65%),
-       radial-gradient(ellipse 75% 60% at 88% 100%, ${hexToRgba(c.accentSecondary, 0.13)} 0%, transparent 65%),
-       linear-gradient(165deg, ${c.surface} 0%, ${c.bg} 55%, ${c.bg} 100%)`;
+    : isLight
+      ? `radial-gradient(ellipse 85% 65% at 18% 0%, ${hexToRgba(c.accent, 0.11)} 0%, transparent 65%),
+         radial-gradient(ellipse 75% 60% at 88% 100%, ${hexToRgba(c.accentSecondary, 0.08)} 0%, transparent 65%),
+         linear-gradient(165deg, ${c.surface} 0%, ${c.bg} 55%, ${c.bg} 100%)`
+      : `radial-gradient(ellipse 85% 65% at 18% 0%, ${hexToRgba(c.accent, 0.20)} 0%, transparent 65%),
+         radial-gradient(ellipse 75% 60% at 88% 100%, ${hexToRgba(c.accentSecondary, 0.13)} 0%, transparent 65%),
+         linear-gradient(165deg, ${c.surface} 0%, ${c.bg} 55%, ${c.bg} 100%)`;
 
   const wallpaperCSS = hasWallpaper
     ? `
@@ -391,19 +593,115 @@ function generateThemeCSS(themeInput) {
     `
     : '';
 
-  const glassCSS = fx.glassmorphism
+  const glassCSS = '';
+
+  const lightModeCSS = isLight
     ? `
-      #nav-bar-background.ytmusic-app-layout,
+      /* === Light Mode Surface, Text & Icon Contrast Overrides === */
       ytmusic-nav-bar,
+      ytmusic-nav-bar yt-icon:not(ytmusic-cast-button yt-icon),
+      ytmusic-nav-bar tp-yt-paper-icon-button:not(ytmusic-cast-button tp-yt-paper-icon-button),
+      ytmusic-guide-renderer yt-icon,
+      ytmusic-guide-entry-renderer .title,
+      ytmusic-mini-guide-renderer,
+      ytmusic-mini-guide-entry-renderer,
+      ytmusic-mini-guide-entry-renderer yt-icon,
       ytmusic-player-bar,
-      #player-bar-background.ytmusic-app-layout,
+      ytmusic-player-bar .left-controls,
+      ytmusic-player-bar .middle-controls,
+      ytmusic-player-bar .right-controls,
+      ytmusic-player-bar yt-icon,
+      ytmusic-player-bar tp-yt-paper-icon-button,
+      ytmusic-player-bar button:not([aria-label*="Pause" i]):not([aria-label*="Play" i]),
+      ytmusic-search-box yt-icon,
+      ytmusic-menu-popup-renderer yt-icon,
+      ytmusic-multi-page-menu-renderer yt-icon,
+      ytmusic-player-queue-item .song-title,
+      ytmusic-description-shelf-renderer,
+      ytmusic-description-shelf-renderer yt-formatted-string {
+        color: ${c.text} !important;
+      }
+
+      ytmusic-player-bar #play-pause-button,
+      ytmusic-player-bar #play-pause-button yt-icon,
+      ytmusic-player-bar #play-pause-button svg,
+      ytmusic-player-bar .previous-button,
+      ytmusic-player-bar .previous-button yt-icon,
+      ytmusic-player-bar .next-button,
+      ytmusic-player-bar .next-button yt-icon {
+        color: ${c.text} !important;
+        fill: currentColor !important;
+      }
+
+      ytmusic-search-box .search-box,
+      ytmusic-search-box[opened] .search-box {
+        background: ${c.surface} !important;
+        box-shadow: 0 2px 10px ${hexToRgba(c.text, 0.06)} !important;
+      }
+
+      ytmusic-nav-bar,
+      #nav-bar-background.ytmusic-app-layout {
+        box-shadow: 0 2px 12px ${hexToRgba(c.text, 0.06)} !important;
+      }
+
+      ytmusic-player-bar,
+      #player-bar-background.ytmusic-app-layout {
+        box-shadow: 0 -2px 14px ${hexToRgba(c.text, 0.07)} !important;
+      }
+
       ytmusic-menu-popup-renderer,
       ytmusic-multi-page-menu-renderer,
+      ytd-multi-page-menu-renderer,
       tp-yt-paper-dialog,
-      ytmusic-search-box[opened] .search-box,
       ytmusic-search-box #suggestion-list {
-        backdrop-filter: blur(18px) saturate(140%) !important;
-        -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+        box-shadow: 0 12px 34px ${hexToRgba(c.text, 0.14)} !important;
+      }
+
+      tp-yt-paper-tab:not(.iron-selected) {
+        color: ${c.textMuted} !important;
+      }
+
+      ytmusic-responsive-list-item-renderer,
+      ytmusic-two-row-item-renderer {
+        color: ${c.text} !important;
+      }
+
+      ytmusic-carousel-shelf-basic-header-renderer yt-button-renderer button,
+      ytmusic-carousel-shelf-basic-header-renderer .yt-spec-button-shape-next--outline,
+      ytmusic-header-renderer yt-button-shape button {
+        color: ${c.text} !important;
+        border-color: ${hexToRgba(c.text, 0.22)} !important;
+      }
+
+      ytmusic-carousel-shelf-basic-header-renderer yt-button-renderer button:hover,
+      ytmusic-carousel-shelf-basic-header-renderer .yt-spec-button-shape-next--outline:hover {
+        background-color: ${c.surfaceHover} !important;
+      }
+
+      .wm-theme-trigger-btn {
+        background-color: ${hexToRgba(c.text, 0.06)} !important;
+        border-color: ${hexToRgba(c.text, 0.16)} !important;
+      }
+
+      .wm-theme-trigger-btn:hover {
+        background-color: ${hexToRgba(c.accent, 0.14)} !important;
+      }
+
+      .wm-mini-player-btn:hover {
+        background: ${hexToRgba(c.text, 0.08)} !important;
+      }
+
+      /* Keep white controls on dark artwork/video overlays */
+      ytmusic-play-button-renderer,
+      ytmusic-play-button-renderer yt-icon,
+      .thumbnail-overlay,
+      .thumbnail-overlay yt-icon,
+      .ytp-chrome-bottom,
+      .ytp-chrome-bottom *,
+      .ytp-caption-window-container *,
+      ytmusic-chip-cloud-chip-renderer[is-selected] a.yt-simple-endpoint,
+      ytmusic-chip-cloud-chip-renderer[is-selected] yt-formatted-string {
+        color: #ffffff !important;
       }
     `
     : '';
@@ -455,6 +753,12 @@ function generateThemeCSS(themeInput) {
       --yt-spec-static-brand-red: ${c.accent} !important;
       --yt-spec-10-percent-layer: ${hexToRgba(c.text, 0.08)} !important;
       --yt-spec-badge-chip-background: ${c.surfaceHover} !important;
+      --yt-spec-icon-active-other: ${c.text} !important;
+      --yt-spec-icon-inactive: ${c.textMuted} !important;
+      --yt-spec-icon-disabled: ${hexToRgba(c.textMuted, 0.45)} !important;
+      --yt-spec-outline: ${hexToRgba(c.text, 0.14)} !important;
+      --yt-spec-additive-background: ${hexToRgba(c.text, 0.06)} !important;
+      --yt-spec-button-chip-background-hover: ${c.surfaceHover} !important;
 
       --ytmusic-nav-bar-background: ${navBg} !important;
       --ytmusic-player-bar-background: ${playerBg} !important;
@@ -470,7 +774,7 @@ function generateThemeCSS(themeInput) {
     }
 
     html {
-      color-scheme: dark !important;
+      color-scheme: ${isLight ? 'light' : 'dark'} !important;
       background-color: ${c.bg} !important;
       background-image: ${smoothPageGradient} !important;
       background-attachment: fixed !important;
@@ -483,7 +787,7 @@ function generateThemeCSS(themeInput) {
     }
 
     body {
-      color-scheme: dark !important;
+      color-scheme: ${isLight ? 'light' : 'dark'} !important;
       background: transparent !important;
       background-color: transparent !important;
       color: ${c.text} !important;
@@ -775,7 +1079,9 @@ function generateThemeCSS(themeInput) {
     .title.ytmusic-responsive-list-item-renderer,
     .title.ytmusic-two-row-item-renderer,
     .title.ytmusic-carousel-shelf-basic-header-renderer,
-    h1, h2, h3 {
+    ytmusic-app h1,
+    ytmusic-app h2,
+    ytmusic-app h3 {
       color: ${c.text} !important;
     }
 
@@ -829,6 +1135,7 @@ function generateThemeCSS(themeInput) {
 
     ${wallpaperCSS}
     ${glassCSS}
+    ${lightModeCSS}
     ${theme.customCss || ''}
   `;
 }
@@ -888,6 +1195,7 @@ function getActiveTheme(store) {
 
 module.exports = {
   BUILTIN_THEMES,
+  isLightHex,
   normalizeTheme,
   generateThemeCSS,
   loadThemeStore,

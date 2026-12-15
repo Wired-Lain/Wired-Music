@@ -8,17 +8,17 @@
     <img src="https://img.shields.io/github/actions/workflow/status/Wired-Lain/Wired-Music/release.yml?style=for-the-badge&label=Build&labelColor=0c0d10&color=ff477e" alt="Build Status" />
   </a>
   <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v3.0.8-ff6b6b?style=for-the-badge&labelColor=0c0d10" alt="Latest Release" />
+    <img src="https://img.shields.io/badge/Release-v3.1.0-ff6b6b?style=for-the-badge&labelColor=0c0d10" alt="Latest Release" />
   </a>
   <a href="https://github.com/Wired-Lain/Wired-Music/releases">
-    <img src="https://img.shields.io/github/downloads/Wired-Lain/Wired-Music/total?style=for-the-badge&label=Downloads&labelColor=0c0d10&color=ff9248&cacheSeconds=300&v=v3.0.8" alt="Total Downloads" />
+    <img src="https://img.shields.io/github/downloads/Wired-Lain/Wired-Music/total?style=for-the-badge&label=Downloads&labelColor=0c0d10&color=ff9248&cacheSeconds=300&v=v3.1.0" alt="Total Downloads" />
   </a>
   <img src="https://img.shields.io/badge/Platform-Windows_10_%2F_11-ff477e?style=for-the-badge&logo=windows&logoColor=white&labelColor=0c0d10" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/Discord-Rich_Presence-ff9248?style=for-the-badge&logo=discord&logoColor=white&labelColor=0c0d10" alt="Discord Rich Presence" />
 
   <br /><br />
 
-  <h3>A custom-themed, ad-free YouTube Music desktop client for Windows with a live Theme Studio, Discord Rich Presence, and seamless in-app updates.</h3>
+  <h3>A custom-themed, ad-free YouTube Music desktop client for Windows featuring Light &amp; Dark themes, Dual-Mode Mini Player, Chromecast &amp; TV casting, Discord Rich Presence, and seamless in-app updates.</h3>
 
   <br />
 
@@ -32,7 +32,7 @@
 
   <br /><br />
 
-  <img src="docs/branding/theme-split.png" alt="Wired Music Theme Split — Wired Neon & Matcha Forest" width="100%" />
+  <img src="docs/branding/theme-split.png" alt="Wired Music Theme Split — Wired Neon (Dark) & Wired Daylight (Light)" width="100%" />
 </div>
 
 <br />
@@ -53,26 +53,31 @@ Direct installer link: [**`Wired-Music-Setup.exe`**](https://github.com/Wired-La
 
 # Features
 
-### Custom Themes & Live Theme Studio
-Wired Music lets you restyle every part of the player without touching external extensions:
-- **8 Built-In Presets**: `Wired Neon`, `The Wired (Lain)`, `Default Dark`, `OLED Pitch Black`, `Midnight Indigo`, `Sakura Rosé`, `Nordic Frost`, and `Matcha Forest`.
-- **Live Palette & Effects**: Customize background gradients, accents, cards, glassmorphism blur, neon glow, background wallpapers (URL or local file), and theme-matched scrollbars.
-- **Custom CSS & Sharing**: Inject custom CSS rules and export/import `.json` or `.css` themes from **Settings → Custom Theme Builder**.
+### 15 Built-In Themes (Light & Dark Modes) & Live Theme Studio
+Wired Music lets you restyle every part of the player—including full daylight modes—without external extensions:
+- **6 Light Mode Presets**: `Wired Daylight`, `Cloud Light`, `Sakura Blossom`, `Warm Latte`, `Glacier Mint`, and `Lavender Mist`.
+- **9 Dark Mode Presets**: `Wired Neon`, `The Wired (Lain)`, `Default Dark`, `OLED Pitch Black`, `Midnight Indigo`, `Sakura Rosé`, `Nordic Frost`, `Matcha Forest`, and `Espresso Mocha`.
+- **Live Palette, Wallpapers & Custom CSS**: Customize background gradients, accents, cards, accent glow, background wallpapers (URL or local file), and theme-matched scrollbars, or import/export `.json` and `.css` themes from **Settings → Custom Builder**.
 
-### Seamless 3-Layer Ad-Blocker
-Built-in ad blocking strips ad metadata from player/browse payloads, blocks ad network and telemetry requests, and handles fallback skipping smoothly across both music tracks and podcasts.
+### Dual-Mode Floating Mini Player
+Switch effortlessly between the full app and a lightweight, always-on-top Mini Player styled to match your active Light or Dark theme (`Ctrl + Shift + M` or the bottom bar icon, compatible with both classic and modern YouTube Music bar layouts):
+- **Compact Bar Mode**: Bottom-left **Pin** toggle mirroring an auto-hiding **Volume** popover on the bottom-right, interactive seek scrubber, shuffle/repeat/transport controls, clickable Wired Music logo to return to the main window, and clickable cover art to switch to Artwork Card mode.
+- **Artwork Card Mode**: Full-bleed album artwork card with top-right **Lyrics**, **Up Next Queue** (with full artwork & click-to-play track switching), **Cast**, and **Volume** controls, plus **Like** and quick-options actions. Switch styles anytime from **View → Mini Player Style** or directly on the card.
 
-### Floating Mini Player
-Switch between the full window and an always-on-top rounded Mini Player styled dynamically with your active theme, complete with interactive seek scrubber, shuffle/repeat/transport controls, and an auto-hiding volume slider popover — toggled from the bottom player bar or `Ctrl + Shift + M`.
+### Chromecast & Smart TV Casting
+Click the theme-colored **Cast** icon in the top bar (or inside the Mini Player Artwork Card) to stream tracks straight to another screen:
+- **LAN Auto-Discovery**: Automatically finds nearby **Chromecast**, **Google TV**, and **Nest** speakers on your network without exposing local IP addresses.
+- **Universal TV Pairing Code**: Link any Smart TV or console using YouTube's **12-digit TV pairing code** (`Settings → Link with TV code`).
+- **Remote Playback Sync**: Control play/pause and volume right from Wired Music while pausing local audio cleanly and auto-advancing tracks.
+
+### Seamless 3-Layer Ad-Blocker & Uninterrupted Listening
+Built-in ad blocking strips ad metadata from player/browse payloads, blocks ad network and telemetry requests, handles fallback skipping smoothly across both music tracks and podcasts, and automatically dismisses idle *"Video paused. Continue watching?"* prompts.
 
 ### Discord Rich Presence
-Broadcasts **Listening to Wired Music** to your Discord profile with live track title, artist, album art, progress timestamps, pause state, a **Wired Music** button that opens the track directly in Wired Music, and automatic reconnect — editable anytime under **Settings → Discord RPC**.
+Broadcasts **Listening to Wired Music** to your Discord profile with live track title, artist, album art, progress timestamps, pause state, a **Wired Music** deep-link button (`wiredmusic://`) that launches and plays the track directly inside Wired Music, and automatic reconnect.
 
-### In-App Auto-Updater
-Automatically checks GitHub Releases on launch, notifies you with a top-right update popup when a newer version is published, shows live download progress, and launches the updated installer from **Settings → Updates**.
-
-### Uninterrupted Listening
-Automatically dismisses YouTube Music's idle *"Video paused. Continue watching?"* prompts so mixes and playlists keep playing nonstop.
+### In-App Auto-Updater & Lightweight Performance
+Automatically checks GitHub Releases on launch with a clean top-right update popup, live download progress, one-click installer launch from **Settings → Updates**, and throttled DOM/timer orchestration designed for low CPU and memory overhead.
 
 <br />
 
@@ -81,26 +86,38 @@ Automatically dismisses YouTube Music's idle *"Video paused. Continue watching?"
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/home-wired-neon.png" alt="Wired Neon Home & Settings Menu" width="100%" />
+      <img src="docs/screenshots/home-wired-neon.png" alt="Wired Neon (Dark Mode)" width="100%" />
       <br />
-      <strong>Wired Neon & Settings Menu</strong>
+      <strong>Wired Neon (Dark Mode)</strong>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/theme-presets.png" alt="8 Built-In Theme Presets" width="100%" />
+      <img src="docs/screenshots/home-wired-daylight.png" alt="Wired Daylight (Light Mode)" width="100%" />
       <br />
-      <strong>8 Built-In Theme Presets</strong>
+      <strong>Wired Daylight (Light Mode)</strong>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
+      <img src="docs/screenshots/mini-player-showcase.png" alt="Dual-Mode Floating Mini Player" width="100%" />
+      <br />
+      <strong>Dual-Mode Floating Mini Player</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/cast-modal.png" alt="Chromecast & TV Code Casting" width="100%" />
+      <br />
+      <strong>Chromecast &amp; TV Code Casting</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/theme-presets.png" alt="15 Light & Dark Theme Presets" width="100%" />
+      <br />
+      <strong>15 Light &amp; Dark Theme Presets</strong>
+    </td>
+    <td width="50%" align="center">
       <img src="docs/screenshots/custom-builder.png" alt="Live Custom Theme Builder" width="100%" />
       <br />
       <strong>Live Custom Theme Builder</strong>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/screenshots/player-matcha.png" alt="Matcha Forest Now Playing" width="100%" />
-      <br />
-      <strong>Matcha Forest Now Playing</strong>
     </td>
   </tr>
 </table>
@@ -113,7 +130,7 @@ Automatically dismisses YouTube Music's idle *"Video paused. Continue watching?"
 | :--- | :--- |
 | `Ctrl + Shift + T` | Open / close **Wired Music Settings** |
 | `Ctrl + Shift + M` | Switch between **Wired Music** and the **Floating Mini Player** |
-| `Alt` | Toggle the top application menu (`Wired Music`, `Edit`, `View`, `Themes`) |
+| `Alt` | Toggle the top menu (`Wired Music`, `Edit`, `View → Mini Player Style`, `Themes`) |
 
 <br />
 

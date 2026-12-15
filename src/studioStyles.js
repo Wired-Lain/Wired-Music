@@ -172,16 +172,14 @@ function getBrandingAndStudioCSS() {
     .wm-studio-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(4, 3, 10, 0.62);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(6, 5, 12, 0.74);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
       pointer-events: auto;
       opacity: 0;
-      transition: opacity 0.18s ease;
+      transition: opacity 0.16s ease;
     }
 
     .wm-studio-backdrop.wm-open {
@@ -231,7 +229,7 @@ function getBrandingAndStudioCSS() {
     .wm-studio-title {
       font-size: 16px;
       font-weight: 700;
-      color: #ffffff;
+      color: #ffffff !important;
       margin: 0;
     }
 
@@ -440,6 +438,16 @@ function getBrandingAndStudioCSS() {
       border-radius: 999px;
       background: linear-gradient(135deg, #ff477e, #ff9248);
       color: #ffffff;
+    }
+
+    .wm-mode-pill {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      color: #181326;
+      border: 1px solid rgba(0, 0, 0, 0.14);
     }
 
     .wm-card-preview-bar {
@@ -1112,6 +1120,325 @@ function getBrandingAndStudioCSS() {
     #wm-update-popup-root .wm-update-popup-btn-primary:hover:not(:disabled) {
       background: linear-gradient(135deg, var(--wm-accent, #ff477e), var(--wm-accent-2, #ff9248));
       filter: brightness(1.08);
+    }
+
+    /* === Cast Button & Modal === */
+    ytmusic-nav-bar ytmusic-cast-button,
+    ytmusic-cast-button {
+      display: inline-flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      cursor: pointer !important;
+      color: var(--wm-accent, #ff477e) !important;
+      --iron-icon-fill-color: var(--wm-accent, #ff477e) !important;
+      transition: color 0.18s ease, filter 0.18s ease, transform 0.14s ease !important;
+    }
+
+    ytmusic-nav-bar ytmusic-cast-button button,
+    ytmusic-nav-bar ytmusic-cast-button tp-yt-paper-icon-button,
+    ytmusic-nav-bar ytmusic-cast-button yt-icon,
+    ytmusic-cast-button button,
+    ytmusic-cast-button tp-yt-paper-icon-button,
+    ytmusic-cast-button yt-icon {
+      color: var(--wm-accent, #ff477e) !important;
+      --iron-icon-fill-color: var(--wm-accent, #ff477e) !important;
+    }
+
+    ytmusic-cast-button yt-icon svg,
+    ytmusic-cast-button yt-icon path {
+      fill: currentColor !important;
+    }
+
+    ytmusic-nav-bar ytmusic-cast-button:hover,
+    ytmusic-nav-bar ytmusic-cast-button:hover button,
+    ytmusic-nav-bar ytmusic-cast-button:hover tp-yt-paper-icon-button,
+    ytmusic-nav-bar ytmusic-cast-button:hover yt-icon,
+    ytmusic-cast-button:hover,
+    ytmusic-cast-button:hover button,
+    ytmusic-cast-button:hover tp-yt-paper-icon-button,
+    ytmusic-cast-button:hover yt-icon {
+      color: var(--wm-accent-2, #ff9248) !important;
+      --iron-icon-fill-color: var(--wm-accent-2, #ff9248) !important;
+      filter: drop-shadow(0 0 6px var(--wm-accent-glow, rgba(255, 71, 126, 0.55))) !important;
+    }
+
+    ytmusic-nav-bar ytmusic-cast-button.wm-casting-active,
+    ytmusic-nav-bar ytmusic-cast-button.wm-casting-active button,
+    ytmusic-nav-bar ytmusic-cast-button.wm-casting-active tp-yt-paper-icon-button,
+    ytmusic-nav-bar ytmusic-cast-button.wm-casting-active yt-icon,
+    ytmusic-cast-button.wm-casting-active,
+    ytmusic-cast-button.wm-casting-active button,
+    ytmusic-cast-button.wm-casting-active tp-yt-paper-icon-button,
+    ytmusic-cast-button.wm-casting-active yt-icon {
+      color: var(--wm-accent-2, #ff9248) !important;
+      --iron-icon-fill-color: var(--wm-accent-2, #ff9248) !important;
+      filter: drop-shadow(0 0 10px var(--wm-accent-glow-strong, rgba(255, 146, 72, 0.75))) !important;
+    }
+
+    #wm-cast-root {
+      color-scheme: dark;
+      position: fixed;
+      inset: 0;
+      z-index: 2147483645;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(6, 5, 12, 0.76);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: #f3f1fa;
+      box-sizing: border-box;
+    }
+
+    #wm-cast-root *,
+    #wm-cast-root *::before,
+    #wm-cast-root *::after {
+      box-sizing: border-box;
+    }
+
+    .wm-cast-modal {
+      width: min(460px, 92vw);
+      max-height: 82vh;
+      background: #171422;
+      border: 1px solid var(--wm-accent-glow, rgba(255, 71, 126, 0.4));
+      border-radius: 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .wm-cast-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: linear-gradient(180deg, rgba(255, 71, 126, 0.09) 0%, transparent 100%);
+      gap: 10px;
+    }
+
+    .wm-cast-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .wm-cast-title-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(255, 71, 126, 0.14);
+      border: 1px solid rgba(255, 71, 126, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .wm-cast-title-icon svg {
+      width: 17px;
+      height: 17px;
+      stroke: var(--wm-accent, #ff477e);
+      fill: none;
+    }
+
+    .wm-cast-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .wm-cast-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .wm-cast-body {
+      padding: 16px 18px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--wm-accent-glow, rgba(255, 71, 126, 0.45)) #171422;
+    }
+
+    .wm-cast-active-card {
+      background: #1e1a2d;
+      border: 1px solid var(--wm-accent, #ff477e);
+      border-radius: 13px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .wm-cast-active-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .wm-cast-active-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .wm-cast-active-track {
+      font-size: 12px;
+      color: #b4accb;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wm-cast-active-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wm-cast-vol-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .wm-cast-vol-label {
+      font-size: 11px;
+      color: #9e96b8;
+      width: 34px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .wm-cast-connecting-card {
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      color: #fde68a;
+      border-radius: 11px;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .wm-cast-error {
+      background: rgba(255, 71, 126, 0.12);
+      border: 1px solid rgba(255, 71, 126, 0.38);
+      color: #ff99ab;
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .wm-cast-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .wm-cast-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8f87a8;
+      margin: 0;
+    }
+
+    .wm-cast-scanning-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--wm-accent-2, #ff9248);
+    }
+
+    .wm-cast-device-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .wm-cast-device-row {
+      background: #1f1b2e;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .wm-cast-device-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .wm-cast-device-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wm-cast-device-sub {
+      font-size: 11.5px;
+      color: #9e96b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wm-cast-empty {
+      background: #14111d;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      border-radius: 11px;
+      padding: 14px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #9e96b8;
+      text-align: center;
+    }
+
+    .wm-cast-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 2px 0;
+    }
+
+    .wm-cast-tv-hint {
+      margin: 0 0 8px;
+      font-size: 11.5px;
+      color: #9e96b8;
+      line-height: 1.4;
+    }
+
+    .wm-cast-tv-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wm-cast-tv-row .wm-input {
+      flex: 1;
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
     }
   `;
 }
