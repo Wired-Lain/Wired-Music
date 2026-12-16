@@ -98,6 +98,12 @@
       transition: background-image 0.35s ease, opacity 0.35s ease;
     }
 
+    body[data-glass="off"] .art-backdrop {
+      filter: none;
+      opacity: 0.14;
+      transform: scale(1.04);
+    }
+
     .theme-scrim {
       position: absolute;
       inset: 0;
@@ -1472,8 +1478,12 @@
       function applyTheme(theme) {
         if (!theme || !theme.colors) return;
         const c = theme.colors;
+        const fx = theme.effects || {};
         const isLight = theme.mode === 'light' || isLightColor(c.bg);
+        const allowGlow = fx.accentGlow !== false;
+        const allowGlass = fx.glassmorphism !== false;
         document.body.setAttribute('data-theme-tone', isLight ? 'light' : 'dark');
+        document.body.setAttribute('data-glass', allowGlass ? 'on' : 'off');
         for (const targetStyle of [document.documentElement.style, document.body.style]) {
           targetStyle.setProperty('--mp-bg', c.bg || '#0b0812');
           targetStyle.setProperty('--mp-surface', c.surface || '#151022');
@@ -1484,7 +1494,10 @@
           targetStyle.setProperty('--mp-text', c.text || '#f8f4ff');
           targetStyle.setProperty('--mp-muted', c.textMuted || '#a698c2');
           targetStyle.setProperty('--mp-border', hexToRgba(c.accent || '#ff477e', isLight ? 0.34 : 0.42));
-          targetStyle.setProperty('--mp-glow', hexToRgba(c.accent || '#ff477e', isLight ? 0.18 : 0.28));
+          targetStyle.setProperty(
+            '--mp-glow',
+            allowGlow ? hexToRgba(c.accent || '#ff477e', isLight ? 0.18 : 0.28) : 'transparent'
+          );
         }
         void document.body.offsetWidth;
       }

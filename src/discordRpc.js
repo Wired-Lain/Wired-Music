@@ -507,6 +507,9 @@ function getMainWorldTrackBridgeScript() {
       let isAd = false;
       let streamGoogId = '';
       let streamAudioClens = [];
+      let captionTracks = [];
+      let musicVideoType = '';
+      let isLive = false;
 
       try {
         const player =
@@ -579,6 +582,41 @@ function getMainWorldTrackBridgeScript() {
                     }
                   }
                 }
+                isLive = Boolean(pr.videoDetails && pr.videoDetails.isLiveContent);
+                musicVideoType = String(
+                  (pr.videoDetails && pr.videoDetails.musicVideoType) ||
+                    (pr.microformat &&
+                      pr.microformat.microformatDataRenderer &&
+                      pr.microformat.microformatDataRenderer.musicVideoType) ||
+                    ''
+                );
+                const pushCap = (raw) => {
+                  const u = raw && (raw.baseUrl || raw.url);
+                  const lang = raw && raw.languageCode;
+                  if (typeof u !== 'string' || !u || typeof lang !== 'string') return;
+                  captionTracks.push({
+                    languageCode: lang,
+                    url: u,
+                    isAuto:
+                      (raw && raw.kind === 'asr') ||
+                      String((raw && raw.vssId) || '').startsWith('a.'),
+                  });
+                };
+                const caps =
+                  pr &&
+                  pr.captions &&
+                  pr.captions.playerCaptionsTracklistRenderer &&
+                  Array.isArray(pr.captions.playerCaptionsTracklistRenderer.captionTracks)
+                    ? pr.captions.playerCaptionsTracklistRenderer.captionTracks
+                    : [];
+                for (let ci = 0; ci < caps.length; ci++) pushCap(caps[ci]);
+                if (!captionTracks.length && typeof player.getAudioTrack === 'function') {
+                  try {
+                    const aud = player.getAudioTrack();
+                    const audCaps = aud && Array.isArray(aud.captionTracks) ? aud.captionTracks : [];
+                    for (let ci = 0; ci < audCaps.length; ci++) pushCap(audCaps[ci]);
+                  } catch (_e2) {}
+                }
               }
             }
           } catch (_e) {}
@@ -596,6 +634,9 @@ function getMainWorldTrackBridgeScript() {
         isAd,
         streamGoogId,
         streamAudioClens,
+        captionTracks,
+        musicVideoType,
+        isLive,
       };
     }
 

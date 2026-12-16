@@ -1,6 +1,19 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const DEFAULT_GLOBAL_EFFECTS = {
+  accentGlow: true,
+};
+
+function normalizeGlobalEffects(raw) {
+  return {
+    accentGlow:
+      raw && typeof raw.accentGlow === 'boolean'
+        ? raw.accentGlow
+        : DEFAULT_GLOBAL_EFFECTS.accentGlow,
+  };
+}
+
 const BUILTIN_THEMES = [
   {
     id: 'wired-neon',
@@ -490,10 +503,37 @@ function normalizeTheme(raw, forceCustom = false) {
   };
 }
 
-function generateThemeCSS(themeInput) {
+function generateThemeCSS(themeInput, globalEffects) {
   const theme = normalizeTheme(themeInput);
+  const fx = theme.effects;
+  const hasGlobal = globalEffects && typeof globalEffects === 'object';
+  const effectiveGlass = false;
+  const effectiveGlow = hasGlobal
+    ? Boolean(globalEffects.accentGlow)
+    : Boolean(fx.accentGlow);
 
   if (theme.isNativeDefault && !theme.effects.wallpaperUrl && !theme.customCss.trim()) {
+    const defaultGlassCSS = '';
+    const defaultGlowCSS = effectiveGlow
+      ? `
+        #progress-bar.ytmusic-player-bar #primaryProgress.tp-yt-paper-progress,
+        #progress-bar.ytmusic-player-bar .slider-knob-inner.tp-yt-paper-slider {
+          box-shadow: 0 0 14px ${hexToRgba(theme.colors.accent, 0.55)} !important;
+        }
+        #wm-titlebar::before {
+          box-shadow: 0 1px 10px ${hexToRgba(theme.colors.accent, 0.45)};
+        }
+      `
+      : `
+        #progress-bar.ytmusic-player-bar #primaryProgress.tp-yt-paper-progress,
+        #progress-bar.ytmusic-player-bar .slider-knob-inner.tp-yt-paper-slider,
+        #wm-titlebar::before {
+          box-shadow: none !important;
+        }
+        .wm-studio-modal {
+          box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65) !important;
+        }
+      `;
     return `
       :root,
       html,
@@ -505,11 +545,16 @@ function generateThemeCSS(themeInput) {
       :root,
       html,
       body {
+        --wm-bg: ${theme.colors.bg};
+        --wm-surface: ${theme.colors.surface};
+        --wm-surface-hover: ${theme.colors.surfaceHover};
+        --wm-player-bar: ${theme.colors.playerBar};
         --wm-accent: ${theme.colors.accent};
         --wm-accent-2: ${theme.colors.accentSecondary};
-        --wm-accent-glow: ${hexToRgba(theme.colors.accent, 0.45)};
-        --wm-accent-glow-strong: ${hexToRgba(theme.colors.accentSecondary, 0.72)};
+        --wm-accent-glow: ${effectiveGlow ? hexToRgba(theme.colors.accent, 0.45) : 'transparent'};
+        --wm-accent-glow-strong: ${effectiveGlow ? hexToRgba(theme.colors.accentSecondary, 0.72) : 'transparent'};
         --wm-text: ${theme.colors.text};
+        --wm-text-muted: ${theme.colors.textMuted};
         color-scheme: dark;
       }
       ytmusic-chip-cloud-renderer #chips {
@@ -534,28 +579,29 @@ function generateThemeCSS(themeInput) {
       ::-webkit-scrollbar-thumb:hover {
         background: rgba(255, 255, 255, 0.5) !important;
       }
+      ${defaultGlassCSS}
+      ${defaultGlowCSS}
     `;
   }
 
   const c = theme.colors;
-  const fx = theme.effects;
   const isLight = isLightHex(c.bg);
   const hasWallpaper = Boolean(fx.wallpaperUrl);
 
   const bgMain = hasWallpaper ? hexToRgba(c.bg, isLight ? 0.84 : 0.72) : c.bg;
-  const surfaceBg = fx.glassmorphism
-    ? hexToRgba(c.surface, isLight ? 0.94 : 0.92)
+  const surfaceBg = effectiveGlass
+    ? hexToRgba(c.surface, isLight ? 0.86 : 0.82)
     : c.surface;
-  const playerBg = fx.glassmorphism
-    ? hexToRgba(c.playerBar, isLight ? 0.95 : 0.93)
+  const playerBg = effectiveGlass
+    ? hexToRgba(c.playerBar, isLight ? 0.88 : 0.84)
     : c.playerBar;
-  const navBg = fx.glassmorphism
-    ? hexToRgba(c.playerBar, isLight ? 0.94 : 0.92)
+  const navBg = effectiveGlass
+    ? hexToRgba(c.playerBar, isLight ? 0.88 : 0.84)
     : c.playerBar;
   const borderSubtle = hexToRgba(c.accent, isLight ? 0.20 : 0.22);
   const borderHairline = hexToRgba(c.text, isLight ? 0.10 : 0.09);
   const accentSoft = hexToRgba(c.accent, isLight ? 0.12 : 0.18);
-  const accentGlowShadow = fx.accentGlow
+  const accentGlowShadow = effectiveGlow
     ? `0 0 14px ${hexToRgba(c.accent, 0.55)}`
     : 'none';
   const isPureOled = c.bg.toLowerCase() === '#000000' && theme.id === 'oled-black';
@@ -594,6 +640,26 @@ function generateThemeCSS(themeInput) {
     : '';
 
   const glassCSS = '';
+
+  const glowCSS = effectiveGlow
+    ? `
+      #wm-titlebar::before {
+        box-shadow: 0 1px 10px ${hexToRgba(c.accent, 0.45)};
+      }
+      .wm-studio-modal {
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 24px ${hexToRgba(c.accent, 0.22)};
+      }
+    `
+    : `
+      #progress-bar.ytmusic-player-bar #primaryProgress.tp-yt-paper-progress,
+      #progress-bar.ytmusic-player-bar .slider-knob-inner.tp-yt-paper-slider,
+      #wm-titlebar::before {
+        box-shadow: none !important;
+      }
+      .wm-studio-modal {
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65) !important;
+      }
+    `;
 
   const lightModeCSS = isLight
     ? `
@@ -678,19 +744,6 @@ function generateThemeCSS(themeInput) {
         background-color: ${c.surfaceHover} !important;
       }
 
-      .wm-theme-trigger-btn {
-        background-color: ${hexToRgba(c.text, 0.06)} !important;
-        border-color: ${hexToRgba(c.text, 0.16)} !important;
-      }
-
-      .wm-theme-trigger-btn:hover {
-        background-color: ${hexToRgba(c.accent, 0.14)} !important;
-      }
-
-      .wm-mini-player-btn:hover {
-        background: ${hexToRgba(c.text, 0.08)} !important;
-      }
-
       /* Keep white controls on dark artwork/video overlays */
       ytmusic-play-button-renderer,
       ytmusic-play-button-renderer yt-icon,
@@ -718,8 +771,8 @@ function generateThemeCSS(themeInput) {
       --wm-player-bar: ${c.playerBar};
       --wm-accent: ${c.accent};
       --wm-accent-2: ${c.accentSecondary};
-      --wm-accent-glow: ${hexToRgba(c.accent, 0.45)};
-      --wm-accent-glow-strong: ${hexToRgba(c.accentSecondary, 0.72)};
+      --wm-accent-glow: ${effectiveGlow ? hexToRgba(c.accent, 0.45) : 'transparent'};
+      --wm-accent-glow-strong: ${effectiveGlow ? hexToRgba(c.accentSecondary, 0.72) : 'transparent'};
       --wm-text: ${c.text};
       --wm-text-muted: ${c.textMuted};
 
@@ -1135,6 +1188,7 @@ function generateThemeCSS(themeInput) {
 
     ${wallpaperCSS}
     ${glassCSS}
+    ${glowCSS}
     ${lightModeCSS}
     ${theme.customCss || ''}
   `;
@@ -1149,6 +1203,7 @@ function loadThemeStore(userDataPath) {
   const fallback = {
     activeThemeId: 'wired-neon',
     customThemes: [],
+    globalEffects: { ...DEFAULT_GLOBAL_EFFECTS },
   };
 
   try {
@@ -1163,8 +1218,9 @@ function loadThemeStore(userDataPath) {
       typeof raw.activeThemeId === 'string' && raw.activeThemeId.trim()
         ? raw.activeThemeId.trim()
         : fallback.activeThemeId;
+    const globalEffects = normalizeGlobalEffects(raw.globalEffects);
 
-    return { activeThemeId, customThemes };
+    return { activeThemeId, customThemes, globalEffects };
   } catch (err) {
     console.error('Failed to load theme store:', err);
     return fallback;
@@ -1178,6 +1234,7 @@ function saveThemeStore(userDataPath, store) {
     customThemes: Array.isArray(store.customThemes)
       ? store.customThemes.map((t) => normalizeTheme(t, true))
       : [],
+    globalEffects: normalizeGlobalEffects(store.globalEffects),
   };
   fs.mkdirSync(path.dirname(storePath), { recursive: true });
   fs.writeFileSync(storePath, JSON.stringify(safeStore, null, 2), 'utf8');
@@ -1195,8 +1252,10 @@ function getActiveTheme(store) {
 
 module.exports = {
   BUILTIN_THEMES,
+  DEFAULT_GLOBAL_EFFECTS,
   isLightHex,
   normalizeTheme,
+  normalizeGlobalEffects,
   generateThemeCSS,
   loadThemeStore,
   saveThemeStore,

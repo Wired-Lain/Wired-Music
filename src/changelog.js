@@ -1,44 +1,48 @@
 const LATEST_ENTRY = {
-  version: '3.1.1',
-  date: 'Dec 15, 2026',
+  version: '4.0.0',
+  date: 'Dec 16, 2026',
   sections: [
     {
-      title: 'CASTING IMPROVEMENTS',
+      title: 'BRAND NEW FEATURES',
       tone: 'green',
       items: [
         {
-          lead: 'Cast straight to your speakers & TVs:',
-          text: 'Pick your Google Home, Nest speaker, or TV from the Cast button and listen ad-free right from Wired Music.',
+          lead: 'Sing along with synced lyrics:',
+          text: 'Open the Lyrics tab and words light up in time with the music. Click any line to jump straight to that part of the song.',
         },
         {
-          lead: 'Control everything from the main player:',
-          text: 'Use Wired Music’s normal play, pause, skip, scrub bar, and volume controls while casting — no extra clutter in the Cast menu.',
+          lead: 'A fresh Wired Music title bar:',
+          text: 'The top of the window now has quick buttons for Back, Mini Player, Discord, and Settings, plus a Now Playing pill that shows what is on.',
         },
         {
-          lead: 'Smooth automatic song switching:',
-          text: 'Skipping to the next song or letting your queue play through now starts right away on your speaker or TV without needing to pause and unpause.',
+          lead: 'Keyboard shortcuts that work anywhere:',
+          text: 'Play, pause, or skip songs while you are in a game or another app. Pick your own key combos in Settings → Shortcuts.',
         },
         {
-          lead: 'Auto-mute on your PC:',
-          text: 'Your computer automatically mutes while you cast and turns sound back on the moment you stop.',
+          lead: 'Share songs that open in Wired Music:',
+          text: 'Links you copy from the Share button now open right inside Wired Music for your friends, ready to play or add to the queue.',
         },
       ],
     },
     {
-      title: 'BUG FIXES',
+      title: 'A NEW LOOK',
       tone: 'red',
       items: [
         {
-          lead: 'Fixed tracks failing to play while casting:',
-          text: 'Songs that previously showed an error message when casting now play reliably across your playlists and mixes.',
+          lead: 'Redesigned Settings:',
+          text: 'Settings now has a simple sidebar with easy on/off switches instead of tiny checkboxes.',
         },
         {
-          lead: 'Fixed missing album art in long queues:',
-          text: 'Scrolling through your Up Next list now keeps real album covers visible instead of falling back to the Wired logo.',
+          lead: 'Accent glow for every theme:',
+          text: 'Turn the soft accent glow on or off once, and it applies to whichever theme you pick.',
         },
         {
-          lead: 'Cleaner, more private Cast menu:',
-          text: 'Local device addresses are hidden and the Cast icon now matches your active theme colors.',
+          lead: 'Better theme picker and builder:',
+          text: 'Themes fit on one screen, and the Custom Builder shows a live preview of your colors while you make them.',
+        },
+        {
+          lead: 'Tidier player bar:',
+          text: 'The Mini Player button now lives in the title bar, so it never overlaps your shuffle or repeat buttons again.',
         },
       ],
     },
@@ -47,12 +51,12 @@ const LATEST_ENTRY = {
       tone: 'amber',
       items: [
         {
-          lead: 'What’s New after updates:',
-          text: 'Whenever you install a fresh update, you’ll see this quick summary once — and never again until the next release.',
+          lead: 'Your themes are safe:',
+          text: 'All your saved themes and settings carry over. Accent glow starts switched on, just like before.',
         },
         {
-          lead: 'Dual-Mode Mini Player & Light Themes:',
-          text: 'Try Compact or Artwork Mini Player mode anytime (Ctrl+Shift+M), or switch to a Light Mode theme in Settings → Themes.',
+          lead: 'Quick ways around:',
+          text: 'Press Ctrl+Shift+T to open Settings, or Ctrl+Shift+M to pop out the Mini Player.',
         },
       ],
     },
@@ -60,8 +64,7 @@ const LATEST_ENTRY = {
 };
 
 const CHANGELOG_ENTRIES = {
-  '3.1.0': { ...LATEST_ENTRY, version: '3.1.0' },
-  '3.1.1': { ...LATEST_ENTRY, version: '3.1.1' },
+  '4.0.0': LATEST_ENTRY,
 };
 
 function getChangelogForVersion(version) {

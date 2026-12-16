@@ -1,9 +1,10 @@
-const { app, BrowserWindow, ipcMain, session, Menu, dialog, shell, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, session, Menu, dialog, shell, screen, globalShortcut } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const {
   BUILTIN_THEMES,
   normalizeTheme,
+  normalizeGlobalEffects,
   generateThemeCSS,
   loadThemeStore,
   saveThemeStore,
@@ -23,6 +24,18 @@ const {
 const { AppUpdater, GITHUB_REPO_URL } = require('./src/updater');
 const { WiredCastManager } = require('./src/caster');
 const { getChangelogForVersion, shouldShowChangelog } = require('./src/changelog');
+const { WiredLyricsManager } = require('./src/lyrics');
+const {
+  WIRED_SCHEME,
+  DEFAULT_SHARED_LINKS_CONFIG,
+  normalizeSharedLinksConfig,
+  parseWiredLink,
+  resolveWiredLink,
+  formatWiredLink,
+  extractSharedLinkFromArgv,
+  getMainWorldShareLinksScript,
+} = require('./src/sharedLinks');
+const { WiredShortcutManager } = require('./src/shortcuts');
 
 const MINI_PLAYER_SIZES = {
   compact: { width: 448, height: 168 },
@@ -46,53 +59,131 @@ let themeStore;
 let rpcManager;
 let appUpdater;
 let castManager;
+let lyricsManager;
+let shortcutManager;
 let baseCssKeys = [];
 let themeCssKeys = [];
 let cssQueue = Promise.resolve();
 let logoDataUrl = '';
-let pendingDeepLink = null;
 let pendingAutoplayVideoId = null;
+let sharedLinksConfig = { ...DEFAULT_SHARED_LINKS_CONFIG };
+let pendingSharedLinkUrl = null;
+let sharedLinkBusy = false;
+let rendererReadyForSharedLinks = false;
+let sharedLinkSettleResolve = null;
 let changelogShownThisSession = false;
 
 const VIDEO_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
 
-function parseWiredMusicProtocolUrl(rawArg) {
-  if (typeof rawArg !== 'string') return null;
-  const cleaned = rawArg.trim().replace(/^["']+|["']+$/g, '');
-  if (!/^wiredmusic:\/\//i.test(cleaned)) return null;
+pendingSharedLinkUrl = extractSharedLinkFromArgv(process.argv);
+
+function getWindowStatePayload() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return {
+      isMaximized: false,
+      isFullScreen: false,
+      canGoBack: false,
+      canGoForward: false,
+      version: app.getVersion(),
+    };
+  }
+  const wc = mainWindow.webContents;
+  const navHist = wc.navigationHistory;
+  const canGoBack =
+    navHist && typeof navHist.canGoBack === 'function'
+      ? navHist.canGoBack()
+      : typeof wc.canGoBack === 'function'
+        ? wc.canGoBack()
+        : false;
+  const canGoForward =
+    navHist && typeof navHist.canGoForward === 'function'
+      ? navHist.canGoForward()
+      : typeof wc.canGoForward === 'function'
+        ? wc.canGoForward()
+        : false;
+  return {
+    isMaximized: mainWindow.isMaximized(),
+    isFullScreen: mainWindow.isFullScreen(),
+    canGoBack: Boolean(canGoBack),
+    canGoForward: Boolean(canGoForward),
+    version: app.getVersion(),
+  };
+}
+
+function sendWindowState() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('window:state-updated', getWindowStatePayload());
+  }
+}
+
+function settlePendingSharedLink() {
+  if (typeof sharedLinkSettleResolve === 'function') {
+    const fn = sharedLinkSettleResolve;
+    sharedLinkSettleResolve = null;
+    fn();
+  }
+}
+
+function enqueueSharedLink(rawUrl) {
+  if (typeof rawUrl !== 'string' || !parseWiredLink(rawUrl)) return false;
+  pendingSharedLinkUrl = rawUrl;
+  if (rendererReadyForSharedLinks) {
+    void drainSharedLinkQueue();
+  }
+  return true;
+}
+
+async function drainSharedLinkQueue() {
+  if (!rendererReadyForSharedLinks || sharedLinkBusy || !pendingSharedLinkUrl) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+
+  const rawUrl = pendingSharedLinkUrl;
+  pendingSharedLinkUrl = null;
+  const link = parseWiredLink(rawUrl);
+  if (!link) {
+    if (pendingSharedLinkUrl) void drainSharedLinkQueue();
+    return;
+  }
+
+  sharedLinkBusy = true;
   try {
-    const parsed = new URL(cleaned);
-    const paramId = (parsed.searchParams.get('v') || '').trim().replace(/\/+$/, '');
-    if (VIDEO_ID_REGEX.test(paramId)) {
-      return { url: `https://music.youtube.com/watch?v=${paramId}`, videoId: paramId };
+    restoreMainWindow();
+    closeMiniPlayer();
+    const formattedUrl = formatWiredLink(link);
+    const waitSettled = new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (sharedLinkSettleResolve === done) {
+          sharedLinkSettleResolve = null;
+          resolve();
+        }
+      }, 30000);
+      const done = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      sharedLinkSettleResolve = done;
+    });
+
+    if ((link.type === 'playlist' && link.play) || sharedLinksConfig.openMode === 'play') {
+      const action =
+        link.type === 'watch'
+          ? 'play'
+          : link.type === 'playlist' && link.play
+            ? 'play'
+            : 'open';
+      mainWindow.webContents.send('shared-links:execute', { action, link, formattedUrl });
+    } else {
+      mainWindow.webContents.send('shared-links:prompt', { link, formattedUrl });
     }
-    const pathSegments = parsed.pathname.split('/').filter(Boolean);
-    for (const seg of pathSegments) {
-      const candidate = seg.trim().replace(/\/+$/, '');
-      if (VIDEO_ID_REGEX.test(candidate)) {
-        return { url: `https://music.youtube.com/watch?v=${candidate}`, videoId: candidate };
-      }
-    }
-    const hostCandidate = (parsed.hostname || '').trim().replace(/\/+$/, '');
-    if (VIDEO_ID_REGEX.test(hostCandidate)) {
-      return { url: `https://music.youtube.com/watch?v=${hostCandidate}`, videoId: hostCandidate };
-    }
-    return { url: 'https://music.youtube.com', videoId: '' };
-  } catch (_err) {
-    return null;
+
+    await waitSettled;
+  } catch (err) {
+    console.error('Shared link handling failed:', err);
+  } finally {
+    sharedLinkBusy = false;
+    if (pendingSharedLinkUrl) void drainSharedLinkQueue();
   }
 }
-
-function extractDeepLinkFromArgv(argv) {
-  if (!Array.isArray(argv)) return null;
-  for (const arg of argv) {
-    const parsed = parseWiredMusicProtocolUrl(arg);
-    if (parsed) return parsed;
-  }
-  return null;
-}
-
-pendingDeepLink = extractDeepLinkFromArgv(process.argv);
 
 function kickstartDeepLinkPlayback(videoId) {
   if (!mainWindow || mainWindow.isDestroyed() || !VIDEO_ID_REGEX.test(videoId || '')) {
@@ -210,11 +301,13 @@ function loadLogoDataUrl() {
 
 function getThemeStatePayload() {
   const activeTheme = getActiveTheme(themeStore);
+  const globalEffects = normalizeGlobalEffects(themeStore.globalEffects);
   return {
     activeThemeId: activeTheme.id,
     activeTheme,
     builtInThemes: BUILTIN_THEMES,
     customThemes: themeStore.customThemes,
+    globalEffects,
   };
 }
 
@@ -245,7 +338,8 @@ function applyThemeCSS(theme) {
   return enqueueCssTask(async () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     const normalized = normalizeTheme(theme);
-    const css = generateThemeCSS(normalized);
+    const globalEffects = normalizeGlobalEffects(themeStore.globalEffects);
+    const css = generateThemeCSS(normalized, globalEffects);
     try {
       const oldKeys = themeCssKeys.splice(0);
       for (const key of oldKeys) {
@@ -257,7 +351,10 @@ function applyThemeCSS(theme) {
       }
       mainWindow.setBackgroundColor(normalized.colors.bg);
       if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
-        miniPlayerWindow.webContents.send('mini-player:theme', normalized);
+        miniPlayerWindow.webContents.send('mini-player:theme', {
+          ...normalized,
+          effects: { ...normalized.effects, ...globalEffects },
+        });
       }
     } catch (err) {
       console.error('Failed to inject theme CSS:', err);
@@ -268,121 +365,6 @@ function applyThemeCSS(theme) {
 function broadcastThemeState() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.webContents.send('themes:updated', getThemeStatePayload());
-}
-
-function rebuildAppMenu() {
-  const allThemes = getAllThemes(themeStore);
-  const active = getActiveTheme(themeStore);
-
-  const themeMenuItems = [
-    {
-      label: 'Open Wired Music Settings...',
-      accelerator: 'CmdOrCtrl+Shift+T',
-      click: () => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('themes:toggle-studio');
-        }
-      },
-    },
-    { type: 'separator' },
-    ...allThemes.map((theme) => ({
-      label: theme.name,
-      type: 'radio',
-      checked: theme.id === active.id,
-      click: async () => {
-        themeStore.activeThemeId = theme.id;
-        themeStore = saveThemeStore(app.getPath('userData'), themeStore);
-        await applyThemeCSS(theme);
-        rebuildAppMenu();
-        broadcastThemeState();
-      },
-    })),
-  ];
-
-  const template = [
-    {
-      label: 'Wired Music',
-      submenu: [
-        {
-          label: 'Check for Updates...',
-          click: () => {
-            if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.webContents.send('themes:open-tab', 'updates');
-            }
-            if (appUpdater) {
-              appUpdater.checkForUpdates({ silent: false });
-            }
-          },
-        },
-        {
-          label: "What's New...",
-          click: () => {
-            if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.webContents.send('changelog:open');
-            }
-          },
-        },
-        { type: 'separator' },
-        { role: 'reload' },
-        { role: 'forceReload' },
-        { type: 'separator' },
-        { role: 'toggleDevTools' },
-        { type: 'separator' },
-        { role: 'quit' },
-      ],
-    },
-    {
-      label: 'Edit',
-      submenu: [
-        { role: 'undo' },
-        { role: 'redo' },
-        { type: 'separator' },
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'selectAll' },
-      ],
-    },
-    {
-      label: 'View',
-      submenu: [
-        {
-          label: 'Toggle Mini Player',
-          accelerator: 'CmdOrCtrl+Shift+M',
-          click: () => toggleMiniPlayer(),
-        },
-        {
-          label: 'Mini Player Style',
-          submenu: [
-            {
-              label: 'Compact Bar',
-              type: 'radio',
-              checked: miniPlayerMode === 'compact',
-              click: () => setMiniPlayerMode('compact'),
-            },
-            {
-              label: 'Artwork Card',
-              type: 'radio',
-              checked: miniPlayerMode === 'artwork',
-              click: () => setMiniPlayerMode('artwork'),
-            },
-          ],
-        },
-        { type: 'separator' },
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
-        { type: 'separator' },
-        { role: 'togglefullscreen' },
-      ],
-    },
-    {
-      label: 'Themes',
-      submenu: themeMenuItems,
-    },
-  ];
-
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
 function getPrefsPath(userDataPath) {
@@ -446,7 +428,6 @@ function clampBoundsToWorkArea(x, y, width, height) {
 function setMiniPlayerMode(nextMode) {
   miniPlayerMode = nextMode === 'artwork' ? 'artwork' : 'compact';
   saveWiredPrefs(app.getPath('userData'), { miniPlayerMode });
-  rebuildAppMenu();
 
   if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
     const targetSize = MINI_PLAYER_SIZES[miniPlayerMode] || MINI_PLAYER_SIZES.compact;
@@ -649,14 +630,21 @@ function registerIpcHandlers() {
     return { open: Boolean(miniPlayerWindow && !miniPlayerWindow.isDestroyed()) };
   });
 
-  ipcMain.handle('mini-player:get-state', () => ({
-    track: latestTrackState,
-    theme: getActiveTheme(themeStore),
-    logoDataUrl,
-    pinned: miniPlayerPinned,
-    mode: miniPlayerMode,
-    castState: castManager ? castManager.getState() : null,
-  }));
+  ipcMain.handle('mini-player:get-state', () => {
+    const active = getActiveTheme(themeStore);
+    const globalEffects = normalizeGlobalEffects(themeStore.globalEffects);
+    return {
+      track: latestTrackState,
+      theme: {
+        ...active,
+        effects: { ...active.effects, ...globalEffects },
+      },
+      logoDataUrl,
+      pinned: miniPlayerPinned,
+      mode: miniPlayerMode,
+      castState: castManager ? castManager.getState() : null,
+    };
+  });
 
   ipcMain.on('mini-player:set-mode', (_event, mode) => {
     setMiniPlayerMode(mode);
@@ -821,6 +809,108 @@ function registerIpcHandlers() {
     return { ok: true, version: seenVersion };
   });
 
+  ipcMain.handle('lyrics:get-config', () =>
+    lyricsManager ? lyricsManager.getConfig() : null
+  );
+
+  ipcMain.handle('lyrics:update-config', (_event, patch) => {
+    if (!lyricsManager) return null;
+    const next = lyricsManager.updateConfig(patch);
+    saveWiredPrefs(app.getPath('userData'), { lyricsConfig: next });
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('lyrics:config-updated', next);
+    }
+    return next;
+  });
+
+  ipcMain.handle('lyrics:fetch', async (_event, track, opts) =>
+    lyricsManager
+      ? lyricsManager.fetchLyricsForTrack(track, opts)
+      : { status: 'empty', result: null }
+  );
+
+  ipcMain.handle('lyrics:clear-cache', () => {
+    if (lyricsManager) lyricsManager.clearCache();
+    return { ok: true };
+  });
+
+  ipcMain.handle('lyrics:open-external', (_event, url) => {
+    if (
+      typeof url === 'string' &&
+      (url.startsWith('https://unison.boidu.dev') ||
+        url.startsWith('https://better-lyrics.boidu.dev') ||
+        url.startsWith('https://lrclib.net'))
+    ) {
+      return shell.openExternal(url);
+    }
+    return null;
+  });
+
+  ipcMain.handle('shared-links:get-config', () => sharedLinksConfig);
+
+  ipcMain.handle('shared-links:update-config', (_event, patch) => {
+    sharedLinksConfig = normalizeSharedLinksConfig({
+      ...sharedLinksConfig,
+      ...(patch && typeof patch === 'object' ? patch : {}),
+    });
+    saveWiredPrefs(app.getPath('userData'), { sharedLinksConfig });
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('shared-links:config-updated', sharedLinksConfig);
+    }
+    return sharedLinksConfig;
+  });
+
+  ipcMain.handle('shared-links:open-url', (_event, rawInput) => {
+    const parsed = resolveWiredLink(rawInput);
+    if (!parsed) {
+      return { ok: false, error: 'Unsupported or invalid YouTube Music link.' };
+    }
+    const formattedUrl = formatWiredLink(parsed);
+    enqueueSharedLink(formattedUrl);
+    return { ok: true, formattedUrl, link: parsed };
+  });
+
+  ipcMain.handle('shared-links:kickstart-play', (_event, videoId) => {
+    if (typeof videoId === 'string' && VIDEO_ID_REGEX.test(videoId.trim())) {
+      kickstartDeepLinkPlayback(videoId.trim());
+      return true;
+    }
+    return false;
+  });
+
+  ipcMain.on('shared-links:renderer-ready', () => {
+    rendererReadyForSharedLinks = true;
+    void drainSharedLinkQueue();
+  });
+
+  ipcMain.on('shared-links:settled', () => {
+    settlePendingSharedLink();
+  });
+
+  ipcMain.handle('shortcuts:get-state', () =>
+    shortcutManager ? shortcutManager.getState() : { enabled: true, rows: [] }
+  );
+
+  ipcMain.handle('shortcuts:set-enabled', (_event, enabled) =>
+    shortcutManager ? shortcutManager.setEnabled(Boolean(enabled)) : { enabled: true, rows: [] }
+  );
+
+  ipcMain.handle('shortcuts:set-bind', (_event, payload) => {
+    if (!shortcutManager || !payload || typeof payload.id !== 'string') {
+      return { ok: false, reason: 'Shortcuts unavailable.' };
+    }
+    return shortcutManager.setBind(payload.id, payload.accelerator ?? null);
+  });
+
+  ipcMain.handle('shortcuts:reset', (_event, id) =>
+    shortcutManager ? shortcutManager.reset(id) : { ok: false, reason: 'Shortcuts unavailable.' }
+  );
+
+  ipcMain.handle('shortcuts:set-capturing', (_event, active) => {
+    if (shortcutManager) shortcutManager.setCapturing(Boolean(active));
+    return true;
+  });
+
   ipcMain.on('adblock:get-script', (event) => {
     event.returnValue = getMainWorldAdblockScript();
   });
@@ -832,9 +922,68 @@ function registerIpcHandlers() {
   ipcMain.handle('branding:get', () => ({
     appName: 'Wired Music',
     logoDataUrl,
+    version: app.getVersion(),
   }));
 
+  ipcMain.handle('window:get-state', () => getWindowStatePayload());
+
+  ipcMain.handle('window:minimize', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
+    return true;
+  });
+
+  ipcMain.handle('window:maximize-toggle', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return false;
+    if (mainWindow.isMaximized()) {
+      mainWindow.unmaximize();
+    } else {
+      mainWindow.maximize();
+    }
+    sendWindowState();
+    return mainWindow.isMaximized();
+  });
+
+  ipcMain.handle('window:close', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
+    return true;
+  });
+
+  ipcMain.handle('window:go-back', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return false;
+    const wc = mainWindow.webContents;
+    const navHist = wc.navigationHistory;
+    if (navHist && typeof navHist.canGoBack === 'function' && navHist.canGoBack()) {
+      navHist.goBack();
+      return true;
+    }
+    if (typeof wc.canGoBack === 'function' && wc.canGoBack()) {
+      wc.goBack();
+      return true;
+    }
+    return false;
+  });
+
+  ipcMain.handle('window:reload', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.reload();
+      return true;
+    }
+    return false;
+  });
+
   ipcMain.handle('themes:get-state', () => getThemeStatePayload());
+
+  ipcMain.handle('themes:update-global-effects', async (_event, patch) => {
+    const current = normalizeGlobalEffects(themeStore.globalEffects);
+    themeStore.globalEffects = normalizeGlobalEffects({
+      ...current,
+      ...(patch || {}),
+    });
+    themeStore = saveThemeStore(app.getPath('userData'), themeStore);
+    await applyThemeCSS(getActiveTheme(themeStore));
+    broadcastThemeState();
+    return getThemeStatePayload();
+  });
 
   ipcMain.handle('themes:select', async (_event, themeId) => {
     const all = getAllThemes(themeStore);
@@ -844,7 +993,6 @@ function registerIpcHandlers() {
     themeStore.activeThemeId = chosen.id;
     themeStore = saveThemeStore(app.getPath('userData'), themeStore);
     await applyThemeCSS(chosen);
-    rebuildAppMenu();
     return getThemeStatePayload();
   });
 
@@ -868,7 +1016,6 @@ function registerIpcHandlers() {
     themeStore.activeThemeId = normalized.id;
     themeStore = saveThemeStore(app.getPath('userData'), themeStore);
     await applyThemeCSS(normalized);
-    rebuildAppMenu();
     return getThemeStatePayload();
   });
 
@@ -881,7 +1028,6 @@ function registerIpcHandlers() {
     }
     themeStore = saveThemeStore(app.getPath('userData'), themeStore);
     await applyThemeCSS(getActiveTheme(themeStore));
-    rebuildAppMenu();
     return getThemeStatePayload();
   });
 
@@ -972,7 +1118,6 @@ function registerIpcHandlers() {
       themeStore.activeThemeId = imported.id;
       themeStore = saveThemeStore(app.getPath('userData'), themeStore);
       await applyThemeCSS(imported);
-      rebuildAppMenu();
       return { canceled: false, theme: imported, state: getThemeStatePayload() };
     } catch (err) {
       return {
@@ -1036,9 +1181,11 @@ async function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
+    minWidth: 780,
+    minHeight: 540,
+    frame: false,
     title: 'Wired Music',
     icon: path.join(__dirname, 'assets', 'icon.ico'),
-    autoHideMenuBar: true,
     backgroundColor: initialTheme.colors.bg,
     webPreferences: {
       nodeIntegration: false,
@@ -1049,7 +1196,13 @@ async function createWindow() {
     },
   });
 
-  rebuildAppMenu();
+  mainWindow.setMenu(null);
+  mainWindow.on('maximize', sendWindowState);
+  mainWindow.on('unmaximize', sendWindowState);
+  mainWindow.on('enter-full-screen', sendWindowState);
+  mainWindow.on('leave-full-screen', sendWindowState);
+  mainWindow.webContents.on('did-navigate', sendWindowState);
+  mainWindow.webContents.on('did-navigate-in-page', sendWindowState);
 
   mainWindow.on('page-title-updated', (event, title) => {
     event.preventDefault();
@@ -1063,26 +1216,6 @@ async function createWindow() {
     closeMiniPlayer();
   });
 
-  mainWindow.webContents.on('before-input-event', (event, input) => {
-    if (
-      input.type === 'keyDown' &&
-      (input.control || input.meta) &&
-      input.shift &&
-      input.key.toLowerCase() === 't'
-    ) {
-      event.preventDefault();
-      mainWindow.webContents.send('themes:toggle-studio');
-    } else if (
-      input.type === 'keyDown' &&
-      (input.control || input.meta) &&
-      input.shift &&
-      input.key.toLowerCase() === 'm'
-    ) {
-      event.preventDefault();
-      toggleMiniPlayer();
-    }
-  });
-
   mainWindow.webContents.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
     if (isMainFrame && !isInPlace) {
       baseCssKeys = [];
@@ -1091,8 +1224,13 @@ async function createWindow() {
   });
 
   mainWindow.webContents.on('dom-ready', async () => {
+    rendererReadyForSharedLinks = false;
+    settlePendingSharedLink();
     mainWindow.webContents.executeJavaScript(getMainWorldAdblockScript()).catch(() => {});
     mainWindow.webContents.executeJavaScript(getMainWorldTrackBridgeScript()).catch(() => {});
+    mainWindow.webContents
+      .executeJavaScript(getMainWorldShareLinksScript(sharedLinksConfig.replaceShareLinks))
+      .catch(() => {});
     await applyBaseCSS();
     await applyThemeCSS(getActiveTheme(themeStore));
   });
@@ -1111,15 +1249,22 @@ async function createWindow() {
         kickstartDeepLinkPlayback(targetId);
       }
     }
+    if (pendingSharedLinkUrl && !rendererReadyForSharedLinks) {
+      setTimeout(() => {
+        if (!rendererReadyForSharedLinks && mainWindow && !mainWindow.isDestroyed()) {
+          rendererReadyForSharedLinks = true;
+          void drainSharedLinkQueue();
+        }
+      }, 1200);
+    }
   });
 
-  const initialDeepLink = pendingDeepLink;
-  pendingDeepLink = null;
-  if (initialDeepLink && initialDeepLink.videoId) {
-    pendingAutoplayVideoId = initialDeepLink.videoId;
-  }
-  const startUrl = (initialDeepLink && initialDeepLink.url) || 'https://music.youtube.com';
-  mainWindow.loadURL(startUrl);
+  mainWindow.on('closed', () => {
+    rendererReadyForSharedLinks = false;
+    settlePendingSharedLink();
+  });
+
+  mainWindow.loadURL('https://music.youtube.com');
 }
 
 const gotTheLock = app.requestSingleInstanceLock();
@@ -1127,33 +1272,31 @@ const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.quit();
 } else {
+  app.on('open-url', (event, url) => {
+    event.preventDefault();
+    enqueueSharedLink(url);
+  });
+
   app.on('second-instance', (_event, commandLine) => {
-    const deepLink = extractDeepLinkFromArgv(commandLine);
+    const deepLinkUrl = extractSharedLinkFromArgv(commandLine);
     if (mainWindow && !mainWindow.isDestroyed()) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
-      if (deepLink && deepLink.videoId) {
-        pendingAutoplayVideoId = deepLink.videoId;
-        mainWindow.loadURL(deepLink.url);
-      } else if (deepLink) {
-        const currentUrl = mainWindow.webContents.getURL();
-        if (!currentUrl) {
-          mainWindow.loadURL(deepLink.url);
-        }
+      restoreMainWindow();
+      closeMiniPlayer();
+      if (deepLinkUrl) {
+        enqueueSharedLink(deepLinkUrl);
       }
-    } else if (deepLink) {
-      pendingDeepLink = deepLink;
+    } else if (deepLinkUrl) {
+      pendingSharedLinkUrl = deepLinkUrl;
     }
   });
 
   app.whenReady().then(() => {
     if (process.defaultApp && process.argv.length >= 2) {
-      app.setAsDefaultProtocolClient('wiredmusic', process.execPath, [
+      app.setAsDefaultProtocolClient(WIRED_SCHEME, process.execPath, [
         path.resolve(process.argv[1]),
       ]);
     } else {
-      app.setAsDefaultProtocolClient('wiredmusic');
+      app.setAsDefaultProtocolClient(WIRED_SCHEME);
     }
 
     rpcManager = new DiscordRpcManager(app.getPath('userData'), {
@@ -1163,6 +1306,42 @@ if (!gotTheLock) {
         }
       },
     });
+
+    const initialPrefs = loadWiredPrefs(app.getPath('userData'));
+    lyricsManager = new WiredLyricsManager(initialPrefs.lyricsConfig || {});
+    sharedLinksConfig = normalizeSharedLinksConfig(initialPrefs.sharedLinksConfig || {});
+    shortcutManager = new WiredShortcutManager({
+      initialConfig: initialPrefs.shortcutsConfig || {},
+      globalShortcutApi: globalShortcut,
+      onAction: (actionId) => {
+        if (actionId === 'toggleMiniPlayer') {
+          toggleMiniPlayer();
+          return;
+        }
+        if (actionId === 'toggleSettings') {
+          if (miniPlayerWindow && !miniPlayerWindow.isDestroyed()) {
+            restoreMainWindow();
+            closeMiniPlayer();
+          } else if (mainWindow && !mainWindow.isDestroyed()) {
+            if (mainWindow.isMinimized()) mainWindow.restore();
+            if (!mainWindow.isVisible()) mainWindow.show();
+            mainWindow.focus();
+          }
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('themes:toggle-studio');
+          }
+          return;
+        }
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('shortcuts:action', actionId);
+        }
+      },
+      onConfigChange: (nextShortcutsCfg) => {
+        saveWiredPrefs(app.getPath('userData'), { shortcutsConfig: nextShortcutsCfg });
+      },
+    });
+
+    Menu.setApplicationMenu(null);
 
     appUpdater = new AppUpdater(app.getVersion(), {
       onStatusChange: (status) => {
@@ -1194,6 +1373,7 @@ if (!gotTheLock) {
 
     registerIpcHandlers();
     createWindow();
+    if (shortcutManager) shortcutManager.rebind();
     rpcManager.start();
 
     const startupUpdateTimer = setTimeout(() => {
@@ -1210,6 +1390,9 @@ if (!gotTheLock) {
 
 app.on('before-quit', () => {
   isQuitting = true;
+  if (shortcutManager) {
+    shortcutManager.destroy();
+  }
   if (castManager) {
     castManager.destroy();
   }
