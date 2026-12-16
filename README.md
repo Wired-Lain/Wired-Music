@@ -18,7 +18,7 @@
 
   <br /><br />
 
-  <h3>An ad-free YouTube Music desktop client for Windows with synced syllable lyrics, a custom title bar, 15 Light &amp; Dark themes, a Dual-Mode Mini Player, global keybinds, Shared Links, casting, and Discord Rich Presence.</h3>
+  <h3>An ad-free YouTube Music desktop client for Windows with synced syllable lyrics, 15 Light &amp; Dark themes, a Dual-Mode Mini Player, global keybinds, Shared Links, casting, and Discord Rich Presence.</h3>
 
   <br />
 
@@ -32,7 +32,7 @@
 
   <br /><br />
 
-  <img src="docs/branding/theme-split.png" alt="Wired Music — Wired Neon (Dark) & Wired Daylight (Light)" width="100%" />
+  <img src="docs/branding/theme-split-v4.png" alt="Wired Music — Wired Neon (Dark) & Wired Daylight (Light)" width="100%" />
 </div>
 
 <br />
@@ -56,72 +56,58 @@ Direct installer link: [**`Wired-Music-Setup.exe`**](https://github.com/Wired-La
 ### Timed & Syllable-Synced Lyrics
 Sing along with live word-by-word and line-by-line lyrics powered by **Better Lyrics**, **Unison**, **LRCLib**, and **YouTube Captions**. Click any line or word to jump straight to that moment in the song, customize the highlight style, or reorder providers anytime.
 
-<img src="docs/screenshots/lyrics-player.png" alt="Timed & Syllable-Synced Lyrics in Wired Music" width="100%" />
+<img src="docs/screenshots/v4-lyrics.png" alt="Timed & Syllable-Synced Lyrics in Wired Music" width="100%" />
 
 <br />
 
-### Custom Title Bar & Dark Mode
-Frameless Wired Music window with quick access to **Back**, **Now Playing**, **Mini Player**, **Discord RPC**, and **Settings** right at the top—auto-hiding cleanly when fullscreen.
+### Themes
+Switch between **15 built-in Light & Dark themes** with compact theme cards, mode filters (`All`, `Dark`, `Light`), and a global **Accent glow** toggle across every theme.
 
-<img src="docs/screenshots/home-wired-neon.png" alt="Wired Neon Dark Mode with Custom Title Bar" width="100%" />
-
-<br />
-
-### Full Light Mode Support
-Built-in daylight themes restyle every bar, search box, chip, card, modal, and scrollbar with crisp contrast.
-
-<img src="docs/screenshots/home-wired-daylight.png" alt="Wired Daylight Light Mode" width="100%" />
-
-<br />
-
-### 15 Built-In Themes & Global Accent Glow
-Switch instantly between **9 Dark Mode** and **6 Light Mode** presets with compact theme cards, mode filters, and a global **Accent glow** toggle across every theme.
-
-<img src="docs/screenshots/theme-presets.png" alt="15 Built-In Light & Dark Theme Presets" width="100%" />
+<img src="docs/screenshots/v4-themes.png" alt="15 Built-In Light & Dark Themes" width="100%" />
 
 <br />
 
 ### Live Custom Theme Builder
 Design your own themes with a real-time **Mini App Preview**, one-click base presets, custom background wallpapers, custom CSS, and `.json` / `.css` import & export.
 
-<img src="docs/screenshots/custom-builder.png" alt="Live Custom Theme Builder with Real-Time Preview" width="100%" />
+<img src="docs/screenshots/v4-builder.png" alt="Live Custom Theme Builder with Real-Time Preview" width="100%" />
 
 <br />
 
 ### Dual-Mode Floating Mini Player
-Pop out playback from the title bar into an always-on-top Mini Player that follows your active theme:
+Pop out playback from the top bar into an always-on-top Mini Player that follows your active theme:
 - **Compact Bar Mode**: Bottom-left **Pin** button mirroring an auto-hiding **Volume** slider on the bottom-right, seek bar, shuffle/repeat, and one-click return to the full window.
 - **Artwork Card Mode**: Full-bleed cover art with **Lyrics**, **Up Next Queue**, **Cast**, **Volume**, and **Like** controls.
 
-<img src="docs/screenshots/mini-player-showcase.png" alt="Dual-Mode Floating Mini Player" width="100%" />
+<img src="docs/screenshots/v4-mini-player.png" alt="Dual-Mode Floating Mini Player" width="100%" />
 
 <br />
 
 ### Chromecast & Smart TV Casting
 Stream ad-free straight to nearby **Chromecast**, **Google TV**, and **Nest** speakers without exposing local IP addresses, or link any Smart TV or console using YouTube's 12-digit TV pairing code.
 
-<img src="docs/screenshots/cast-modal.png" alt="Chromecast & Smart TV Casting" width="100%" />
+<img src="docs/screenshots/v4-cast.png" alt="Chromecast & Smart TV Casting" width="100%" />
 
 <br />
 
 ### Customizable Global Keyboard Shortcuts
 Control playback, seek, volume, likes, shuffle, repeat, **Mini Player**, and **Settings** from anywhere—even when Wired Music is minimized or in another app—with custom `<kbd>` bindings and conflict protection.
 
-<img src="docs/screenshots/shortcuts-settings.png" alt="Customizable Global Keyboard Shortcuts" width="100%" />
+<img src="docs/screenshots/v4-shortcuts.png" alt="Customizable Global Keyboard Shortcuts" width="100%" />
 
 <br />
 
 ### Shared Links (`wiredmusic://`)
 Shared track, playlist, and channel links rewrite cleanly into `wiredmusic://` links so friends open songs straight inside Wired Music with options to play now or add to queue.
 
-<img src="docs/screenshots/shared-links.png" alt="Shared Links Prompt in Wired Music" width="100%" />
+<img src="docs/screenshots/v4-shared-links.png" alt="Shared Links Prompt in Wired Music" width="100%" />
 
 <br />
 
 ### Discord Rich Presence
 Broadcast **Listening to Wired Music** to your Discord profile with live track metadata, album cover art, playback timestamps, a deep-link **Open Wired Music** button, and automatic reconnection.
 
-<img src="docs/screenshots/discord-rpc.png" alt="Discord Rich Presence Status" width="100%" />
+<img src="docs/screenshots/v4-discord-rpc.png" alt="Discord Rich Presence Status" width="100%" />
 
 <br />
 
