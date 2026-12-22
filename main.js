@@ -42,6 +42,9 @@ const MINI_PLAYER_SIZES = {
   artwork: { width: 374, height: 456 },
 };
 
+const IS_MAC = process.platform === 'darwin';
+const APP_ICON_PATH = path.join(__dirname, 'assets', IS_MAC ? 'icon-mac.png' : 'icon.ico');
+
 app.disableHardwareAcceleration();
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (process.platform === 'win32') {
@@ -85,6 +88,7 @@ function getWindowStatePayload() {
       canGoBack: false,
       canGoForward: false,
       version: app.getVersion(),
+      platform: process.platform,
     };
   }
   const wc = mainWindow.webContents;
@@ -107,6 +111,7 @@ function getWindowStatePayload() {
     canGoBack: Boolean(canGoBack),
     canGoForward: Boolean(canGoForward),
     version: app.getVersion(),
+    platform: process.platform,
   };
 }
 
@@ -539,7 +544,7 @@ function openMiniPlayer() {
     hasShadow: false,
     backgroundColor: '#00000000',
     title: 'Wired Music Mini Player',
-    icon: path.join(__dirname, 'assets', 'icon.ico'),
+    icon: APP_ICON_PATH,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -547,6 +552,12 @@ function openMiniPlayer() {
       preload: path.join(__dirname, 'src', 'miniPlayerPreload.js'),
     },
   });
+
+  if (IS_MAC) {
+    try {
+      miniPlayerWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    } catch (_e) {}
+  }
 
   miniPlayerWindow.loadFile(path.join(__dirname, 'src', 'miniPlayer.html'));
 
@@ -923,6 +934,7 @@ function registerIpcHandlers() {
     appName: 'Wired Music',
     logoDataUrl,
     version: app.getVersion(),
+    platform: process.platform,
   }));
 
   ipcMain.handle('window:get-state', () => getWindowStatePayload());
@@ -1178,14 +1190,13 @@ async function createWindow() {
     castManager.setSession(ses);
   }
 
-  mainWindow = new BrowserWindow({
+  const windowOptions = {
     width: 1200,
     height: 800,
     minWidth: 780,
     minHeight: 540,
-    frame: false,
     title: 'Wired Music',
-    icon: path.join(__dirname, 'assets', 'icon.ico'),
+    icon: APP_ICON_PATH,
     backgroundColor: initialTheme.colors.bg,
     webPreferences: {
       nodeIntegration: false,
@@ -1194,9 +1205,20 @@ async function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       session: ses,
     },
-  });
+  };
 
-  mainWindow.setMenu(null);
+  if (IS_MAC) {
+    windowOptions.titleBarStyle = 'hiddenInset';
+    windowOptions.trafficLightPosition = { x: 12, y: 12 };
+  } else {
+    windowOptions.frame = false;
+  }
+
+  mainWindow = new BrowserWindow(windowOptions);
+
+  if (!IS_MAC) {
+    mainWindow.setMenu(null);
+  }
   mainWindow.on('maximize', sendWindowState);
   mainWindow.on('unmaximize', sendWindowState);
   mainWindow.on('enter-full-screen', sendWindowState);
@@ -1262,6 +1284,7 @@ async function createWindow() {
   mainWindow.on('closed', () => {
     rendererReadyForSharedLinks = false;
     settlePendingSharedLink();
+    mainWindow = null;
   });
 
   mainWindow.loadURL('https://music.youtube.com');
@@ -1274,7 +1297,16 @@ if (!gotTheLock) {
 } else {
   app.on('open-url', (event, url) => {
     event.preventDefault();
-    enqueueSharedLink(url);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      restoreMainWindow();
+      closeMiniPlayer();
+      enqueueSharedLink(url);
+    } else if (app.isReady()) {
+      pendingSharedLinkUrl = url;
+      createWindow();
+    } else {
+      pendingSharedLinkUrl = url;
+    }
   });
 
   app.on('second-instance', (_event, commandLine) => {
@@ -1341,7 +1373,49 @@ if (!gotTheLock) {
       },
     });
 
-    Menu.setApplicationMenu(null);
+    if (IS_MAC) {
+      const macMenu = Menu.buildFromTemplate([
+        {
+          label: app.name,
+          submenu: [
+            { role: 'about' },
+            { type: 'separator' },
+            { role: 'services' },
+            { type: 'separator' },
+            { role: 'hide' },
+            { role: 'hideOthers' },
+            { role: 'unhide' },
+            { type: 'separator' },
+            { role: 'quit' },
+          ],
+        },
+        {
+          label: 'Edit',
+          submenu: [
+            { role: 'undo' },
+            { role: 'redo' },
+            { type: 'separator' },
+            { role: 'cut' },
+            { role: 'copy' },
+            { role: 'paste' },
+            { role: 'selectAll' },
+          ],
+        },
+        {
+          label: 'Window',
+          submenu: [
+            { role: 'minimize' },
+            { role: 'zoom' },
+            { type: 'separator' },
+            { role: 'front' },
+            { role: 'close' },
+          ],
+        },
+      ]);
+      Menu.setApplicationMenu(macMenu);
+    } else {
+      Menu.setApplicationMenu(null);
+    }
 
     appUpdater = new AppUpdater(app.getVersion(), {
       onStatusChange: (status) => {
@@ -1398,6 +1472,14 @@ app.on('before-quit', () => {
   }
   if (rpcManager) {
     rpcManager.destroy();
+  }
+});
+
+app.on('activate', () => {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow();
+  } else {
+    restoreMainWindow();
   }
 });
 

@@ -1712,7 +1712,7 @@ class WiredCastManager {
             finish(
               new Error(
                 this.proxyHitCount === hitsBefore
-                  ? "Cast device couldn't reach Wired Music's audio stream. Allow Wired Music through Windows Firewall on your private network and try again."
+                  ? `Cast device couldn't reach Wired Music's audio stream. Allow Wired Music through ${process.platform === 'darwin' ? 'macOS Firewall' : 'Windows Firewall'} on your private network and try again.`
                   : 'Timed out loading track on Cast device'
               )
             );
@@ -1731,7 +1731,7 @@ class WiredCastManager {
               let errMsg;
               if (this.proxyHitCount === hitsBefore) {
                 errMsg =
-                  "Cast device couldn't reach Wired Music's audio stream. Allow Wired Music through Windows Firewall on your private network and try again.";
+                  `Cast device couldn't reach Wired Music's audio stream. Allow Wired Music through ${process.platform === 'darwin' ? 'macOS Firewall' : 'Windows Firewall'} on your private network and try again.`;
               } else if (this.lastProxyStatus === 403) {
                 this.resolvedTracks.delete(track.videoId);
                 errMsg =

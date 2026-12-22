@@ -21,13 +21,14 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     console.error('Wired Music track bridge init error:', err);
   }
 
-  let branding = { appName: 'Wired Music', logoDataUrl: '', version: '' };
+  let branding = { appName: 'Wired Music', logoDataUrl: '', version: '', platform: '' };
   let windowState = {
     isMaximized: false,
     isFullScreen: false,
     canGoBack: false,
     canGoForward: false,
     version: '',
+    platform: '',
   };
   let latestTitleBarTrack = null;
   let themeState = {
@@ -63,7 +64,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
   };
   let rpcDraftClientId = null;
   let updaterState = {
-    currentVersion: '4.0.0',
+    currentVersion: '4.1.0',
     status: 'idle',
     latestVersion: '',
     releaseName: '',
@@ -779,13 +780,20 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     return svg;
   }
 
+  function isDarwinPlatform() {
+    const p = (windowState && windowState.platform) || (branding && branding.platform) || '';
+    if (p) return p === 'darwin';
+    return typeof navigator !== 'undefined' && /mac/i.test(navigator.platform || '');
+  }
+
   function syncMiniPlayerButtonState() {
     const tbMiniBtn = document.getElementById('wm-tb-mini');
     if (tbMiniBtn) {
+      const accelLabel = isDarwinPlatform() ? 'Cmd+Shift+M' : 'Ctrl+Shift+M';
       tbMiniBtn.classList.toggle('wm-active', miniPlayerOpen);
       tbMiniBtn.title = miniPlayerOpen
-        ? 'Close Mini Player (Ctrl+Shift+M)'
-        : 'Mini Player (Ctrl+Shift+M)';
+        ? `Close Mini Player (${accelLabel})`
+        : `Mini Player (${accelLabel})`;
     }
   }
 
@@ -911,13 +919,16 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         }),
       ];
     } else if (shouldShowReady) {
+      const darwin = isDarwinPlatform();
       titleText = 'Update Ready';
-      msgText = `Wired Music v${ver} is ready. Restart now to install?`;
+      msgText = darwin
+        ? `Wired Music v${ver} is downloaded. Open the .dmg installer now?`
+        : `Wired Music v${ver} is ready. Restart now to install?`;
       actionButtons = [
         el('button', {
           type: 'button',
           className: 'wm-update-popup-btn wm-update-popup-btn-primary',
-          textContent: 'Restart & Install',
+          textContent: darwin ? 'Open Installer' : 'Restart & Install',
           onClick: () => {
             ipcRenderer.invoke('updater:install').catch(() => {});
           },
@@ -972,16 +983,20 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
 
   function shortcutDisplayParts(raw) {
     if (!raw) return [];
+    const darwin = isDarwinPlatform();
     const tokens = String(raw).split('+').map((t) => t.trim()).filter(Boolean);
     return tokens.map((tok) => {
       const lower = tok.toLowerCase();
-      if (lower === 'commandorcontrol' || lower === 'cmdorctrl' || lower === 'control' || lower === 'ctrl') {
+      if (lower === 'commandorcontrol' || lower === 'cmdorctrl') {
+        return darwin ? 'Cmd' : 'Ctrl';
+      }
+      if (lower === 'control' || lower === 'ctrl') {
         return 'Ctrl';
       }
-      if (lower === 'alt' || lower === 'option') return 'Alt';
+      if (lower === 'alt' || lower === 'option') return darwin ? 'Option' : 'Alt';
       if (lower === 'shift') return 'Shift';
       if (lower === 'super' || lower === 'meta' || lower === 'win' || lower === 'windows' || lower === 'command' || lower === 'cmd') {
-        return 'Win';
+        return darwin ? 'Cmd' : 'Win';
       }
       return tok;
     });
@@ -1019,10 +1034,15 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     else key = key[0].toUpperCase() + key.slice(1);
 
     const mods = [];
-    if (ev.ctrlKey) mods.push('CommandOrControl');
+    if (isDarwinPlatform()) {
+      if (ev.metaKey) mods.push('CommandOrControl');
+      if (ev.ctrlKey) mods.push('Ctrl');
+    } else {
+      if (ev.ctrlKey) mods.push('CommandOrControl');
+      if (ev.metaKey) mods.push('Super');
+    }
     if (ev.altKey) mods.push('Alt');
     if (ev.shiftKey) mods.push('Shift');
-    if (ev.metaKey) mods.push('Super');
     mods.push(key);
     return mods.join('+');
   }
@@ -1033,6 +1053,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
         document.querySelector('ytmusic-app[is-fullscreen], ytmusic-app-layout[player-fullscreened], ytmusic-player[player-ui-state="FULLSCREEN"]')
     );
     document.documentElement.classList.toggle('wm-fullscreen', Boolean(windowState.isFullScreen || isDomFs));
+    document.documentElement.classList.toggle('wm-platform-darwin', isDarwinPlatform());
 
     const bar = document.getElementById('wm-titlebar');
     if (!bar) return;
@@ -3590,7 +3611,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     }
 
     container.appendChild(
-      buildSettingsGroup({ title: `Wired Music v${updaterState.currentVersion || '4.0.0'}` }, [
+      buildSettingsGroup({ title: `Wired Music v${updaterState.currentVersion || '4.1.0'}` }, [
         el('div', { className: 'wm-setting-row' }, [
           el('div', { className: 'wm-toggle-text' }, [
             el('strong', { textContent: 'App version & release status' }),
@@ -3661,7 +3682,7 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
           ? el('button', {
               type: 'button',
               className: 'wm-btn wm-btn-primary',
-              textContent: 'Install & Restart',
+              textContent: isDarwinPlatform() ? 'Open .dmg Installer' : 'Install & Restart',
               onClick: async () => {
                 const res = await ipcRenderer.invoke('updater:install');
                 if (res && !res.ok && res.error) {
@@ -3891,11 +3912,11 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     ]);
 
     const verLabel =
-      windowState.version || branding.version || updaterState.currentVersion || '4.0.0';
+      windowState.version || branding.version || updaterState.currentVersion || '4.1.0';
     const sidebarFooter = el('div', { className: 'wm-sidebar-footer' }, [
       el('div', { className: 'wm-sidebar-meta' }, [
         el('strong', { textContent: `v${verLabel}` }),
-        el('span', { textContent: 'Windows Desktop' }),
+        el('span', { textContent: isDarwinPlatform() ? 'macOS Desktop' : 'Windows Desktop' }),
       ]),
       el('div', { className: 'wm-sidebar-footer-actions' }, [
         el(
@@ -4090,7 +4111,9 @@ if (!window.__WIRED_MUSIC_INITIALIZED__) {
     const footer = el('div', { className: 'wm-studio-footer' }, [
       el('div', {
         className: 'wm-footer-hint',
-        textContent: 'Shortcut: Ctrl + Shift + T  •  Esc to close',
+        textContent: isDarwinPlatform()
+          ? 'Shortcut: Cmd + Shift + T  •  Esc to close'
+          : 'Shortcut: Ctrl + Shift + T  •  Esc to close',
       }),
       el('div', { className: 'wm-footer-actions' }, footerRight),
     ]);

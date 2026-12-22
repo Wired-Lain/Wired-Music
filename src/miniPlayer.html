@@ -2089,6 +2089,13 @@
         }
       }
 
+      if (/mac/i.test(navigator.platform || '')) {
+        const expandEl = document.getElementById('expand-btn');
+        const v2ExpandEl = document.getElementById('v2-expand-btn');
+        if (expandEl) expandEl.title = 'Return to Wired Music (Cmd+Shift+M)';
+        if (v2ExpandEl) v2ExpandEl.title = 'Return to Wired Music (Cmd+Shift+M)';
+      }
+
       renderVolume();
 
       window.wmMini.onTrackUpdate(applyTrack);

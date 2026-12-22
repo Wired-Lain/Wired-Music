@@ -209,13 +209,79 @@ function isValidWindowsExecutable(filePath) {
   }
 }
 
+function isValidInstallerFile(filePath, platform = process.platform) {
+  if (!filePath) return false;
+  if (platform === 'win32') {
+    return isValidWindowsExecutable(filePath);
+  }
+  if (platform === 'darwin') {
+    try {
+      if (!String(filePath).toLowerCase().endsWith('.dmg')) return false;
+      const stat = fs.statSync(filePath);
+      return stat.size > 5 * 1024 * 1024;
+    } catch (_err) {
+      return false;
+    }
+  }
+  return false;
+}
+
+function selectReleaseAsset(assets, platform = process.platform, arch = process.arch) {
+  if (!Array.isArray(assets) || assets.length === 0) return null;
+
+  if (platform === 'win32') {
+    return (
+      assets.find((a) => {
+        const name = String(a && a.name ? a.name : '').toLowerCase();
+        return (
+          name.endsWith('.exe') &&
+          !name.includes('uninstaller') &&
+          !name.includes('blockmap')
+        );
+      }) || null
+    );
+  }
+
+  if (platform === 'darwin') {
+    const dmgs = assets.filter((a) => {
+      const name = String(a && a.name ? a.name : '').toLowerCase();
+      return name.endsWith('.dmg') && !name.includes('blockmap');
+    });
+    if (dmgs.length === 0) return null;
+
+    if (arch === 'arm64') {
+      const armMatch = dmgs.find((a) =>
+        /(arm64|apple[-_ ]?silicon|aarch64)/i.test(String(a && a.name ? a.name : ''))
+      );
+      if (armMatch) return armMatch;
+    } else if (arch === 'x64') {
+      const x64Match = dmgs.find((a) =>
+        /(x64|intel|amd64)/i.test(String(a && a.name ? a.name : ''))
+      );
+      if (x64Match) return x64Match;
+    }
+
+    const universalMatch = dmgs.find((a) =>
+      /universal/i.test(String(a && a.name ? a.name : ''))
+    );
+    return universalMatch || dmgs[0] || null;
+  }
+
+  return null;
+}
+
 /**
  * Checks GitHub Releases for new Wired Music installers and runs in-app updates.
  */
 class AppUpdater {
-  constructor(currentVersion, { onStatusChange } = {}) {
-    this.currentVersion = String(currentVersion || '3.0.0').replace(/^v/i, '');
+  constructor(
+    currentVersion,
+    { onStatusChange, platform = process.platform, arch = process.arch } = {}
+  ) {
+    this.currentVersion = String(currentVersion || '4.1.0').replace(/^v/i, '');
     this.onStatusChange = typeof onStatusChange === 'function' ? onStatusChange : null;
+    this.platform = platform;
+    this.arch = arch;
     this.userAgent = `Wired-Music/${this.currentVersion}`;
     this._checking = false;
     this._downloading = false;
@@ -272,14 +338,7 @@ class AppUpdater {
       const release = result.data || {};
       const latestVersion = String(release.tag_name || '').replace(/^v/i, '').trim();
       const assets = Array.isArray(release.assets) ? release.assets : [];
-      const installerAsset = assets.find((a) => {
-        const name = String(a && a.name ? a.name : '').toLowerCase();
-        return (
-          name.endsWith('.exe') &&
-          !name.includes('uninstaller') &&
-          !name.includes('blockmap')
-        );
-      });
+      const installerAsset = selectReleaseAsset(assets, this.platform, this.arch);
 
       if (latestVersion && compareVersions(latestVersion, this.currentVersion) > 0) {
         this.state.status = 'available';
@@ -292,8 +351,10 @@ class AppUpdater {
         this.state.downloadUrl = installerAsset
           ? String(installerAsset.browser_download_url || '')
           : '';
+        const defaultFallbackName =
+          this.platform === 'darwin' ? 'wired-update.dmg' : 'wired-update.exe';
         this.state.assetName = installerAsset
-          ? String(installerAsset.name || 'wired-update.exe')
+          ? String(installerAsset.name || defaultFallbackName)
           : '';
         this.state.assetSize = installerAsset
           ? Number(installerAsset.size || 0)
@@ -332,7 +393,9 @@ class AppUpdater {
     if (!this.state.downloadUrl) {
       this.state.status = 'error';
       this.state.error =
-        'No Windows installer (.exe) was found on this release. Open GitHub to download manually.';
+        this.platform === 'darwin'
+          ? 'No macOS installer (.dmg) was found on this release. Open GitHub to download manually.'
+          : 'No Windows installer (.exe) was found on this release. Open GitHub to download manually.';
       this._emit();
       return this.getStatus();
     }
@@ -343,9 +406,11 @@ class AppUpdater {
     this.state.error = '';
     this._emit();
 
+    const defaultFallbackName =
+      this.platform === 'darwin' ? 'wired-update.dmg' : 'wired-update.exe';
     const safeName =
-      path.basename(this.state.assetName || 'wired-update.exe').replace(/[^a-zA-Z0-9._ -]/g, '_') ||
-      'wired-update.exe';
+      path.basename(this.state.assetName || defaultFallbackName).replace(/[^a-zA-Z0-9._ -]/g, '_') ||
+      defaultFallbackName;
     const destPath = path.join(os.tmpdir(), 'wired-music-update', safeName);
 
     try {
@@ -359,11 +424,11 @@ class AppUpdater {
         }
       );
 
-      if (!isValidWindowsExecutable(destPath)) {
+      if (!isValidInstallerFile(destPath, this.platform)) {
         try {
           if (fs.existsSync(destPath)) fs.unlinkSync(destPath);
         } catch (_e) {}
-        throw new Error('Downloaded update file failed executable verification.');
+        throw new Error('Downloaded update file failed installer verification.');
       }
 
       this.state.status = 'ready';
@@ -393,6 +458,21 @@ class AppUpdater {
     }
 
     try {
+      if (this.platform === 'darwin') {
+        const child = spawn('open', [target], {
+          detached: true,
+          stdio: 'ignore',
+        });
+        child.unref();
+
+        if (typeof onBeforeQuit === 'function') {
+          setTimeout(() => {
+            onBeforeQuit();
+          }, 350);
+        }
+        return { ok: true };
+      }
+
       const child = spawn(target, [], {
         detached: true,
         stdio: 'ignore',
@@ -418,5 +498,7 @@ module.exports = {
   GITHUB_REPO_URL,
   LATEST_RELEASE_API,
   compareVersions,
+  selectReleaseAsset,
+  isValidInstallerFile,
   AppUpdater,
 };

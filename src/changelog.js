@@ -1,4 +1,43 @@
-const LATEST_ENTRY = {
+const ENTRY_4_1_0 = {
+  version: '4.1.0',
+  date: 'Dec 22, 2026',
+  sections: [
+    {
+      title: 'NOW ON MACOS',
+      tone: 'green',
+      items: [
+        {
+          lead: 'Apple Silicon & Intel downloads:',
+          text: 'Wired Music now ships dedicated .dmg installers for both M1–M4 Macs and Intel Macs.',
+        },
+        {
+          lead: 'Feels right at home on Mac:',
+          text: 'The title bar cleanly clears the macOS traffic-light buttons, Edit menu shortcuts (Cmd+C, Cmd+V, Cmd+A) work everywhere, and the Mini Player stays accessible across Spaces.',
+        },
+        {
+          lead: 'Mac-friendly keyboard shortcuts:',
+          text: 'Shortcuts now show Cmd and Option labels on macOS, and the in-app updater automatically grabs the matching .dmg for your Mac.',
+        },
+      ],
+    },
+    {
+      title: 'POLISH & FIXES',
+      tone: 'amber',
+      items: [
+        {
+          lead: 'Unified updates across platforms:',
+          text: 'Every new release now builds and verifies both Windows (.exe) and macOS (.dmg) installers together.',
+        },
+        {
+          lead: 'Windows stays untouched:',
+          text: 'All Windows layouts, shortcuts, and installer behavior remain just as you expect.',
+        },
+      ],
+    },
+  ],
+};
+
+const ENTRY_4_0_0 = {
   version: '4.0.0',
   date: 'Dec 16, 2026',
   sections: [
@@ -63,8 +102,11 @@ const LATEST_ENTRY = {
   ],
 };
 
+const LATEST_ENTRY = ENTRY_4_1_0;
+
 const CHANGELOG_ENTRIES = {
-  '4.0.0': LATEST_ENTRY,
+  '4.1.0': ENTRY_4_1_0,
+  '4.0.0': ENTRY_4_0_0,
 };
 
 function getChangelogForVersion(version) {

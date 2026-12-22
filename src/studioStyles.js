@@ -113,6 +113,18 @@ function getBrandingAndStudioCSS() {
       pointer-events: none;
     }
 
+    html.wm-platform-darwin #wm-titlebar {
+      padding-left: 78px;
+      padding-right: 10px;
+    }
+
+    html.wm-platform-darwin #wm-tb-min,
+    html.wm-platform-darwin #wm-tb-max,
+    html.wm-platform-darwin #wm-tb-close,
+    html.wm-platform-darwin .wm-tb-divider {
+      display: none !important;
+    }
+
     #wm-titlebar *,
     #wm-titlebar *::before,
     #wm-titlebar *::after {

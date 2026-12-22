@@ -1,12 +1,14 @@
 {
   "name": "wired-music",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Ad-free YouTube Music experience with Discord RPC",
   "main": "main.js",
   "author": "wired-lain",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "electron-builder --win nsis --publish never",
+    "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
+    "test:ci": "electron scripts/verify-macos-ci.js"
   },
   "dependencies": {
     "bonjour-service": "^1.4.4",
@@ -30,12 +32,31 @@
     ],
     "files": [
       "**/*",
-      "!docs/**"
+      "!docs/**",
+      "!scripts/**",
+      "!ci-artifacts/**"
     ],
     "win": {
       "target": "nsis",
       "icon": "assets/icon.ico",
       "forceCodeSigning": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon-mac.png",
+      "category": "public.app-category.music",
+      "artifactName": "Wired-Music-mac-${arch}.dmg",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": null
     },
     "directories": {
       "output": "dist"
