@@ -274,6 +274,7 @@ function selectReleaseAsset(assets, platform = process.platform, arch = process.
 function isReleaseTagForPlatform(tagName, platform = process.platform) {
   const tag = String(tagName || '').trim().toLowerCase();
   if (!tag) return false;
+  if ((platform === 'win32' || platform === 'darwin') && /-android$/.test(tag)) return false;
   if (platform === 'win32' && /-(mac|macos|darwin)$/.test(tag)) return false;
   if (platform === 'darwin' && /-(win|windows)$/.test(tag)) return false;
   return true;

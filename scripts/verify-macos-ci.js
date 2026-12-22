@@ -216,7 +216,11 @@ async function waitForSelector(wc, selector, timeoutMs = 10000) {
 async function saveScreenshot(win, filename, { requireNonBlack = false } = {}) {
   fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
   const img = await win.webContents.capturePage();
+  const outPath = path.join(ARTIFACTS_DIR, filename);
+  fs.writeFileSync(outPath, img.toPNG());
+  console.log(`[CI] Saved screenshot: ${outPath}`);
   if (requireNonBlack) {
+    const size = img.getSize();
     const bmp = img.toBitmap();
     let nonBlackPixels = 0;
     for (let i = 0; i < bmp.length; i += 64) {
@@ -224,11 +228,9 @@ async function saveScreenshot(win, filename, { requireNonBlack = false } = {}) {
         nonBlackPixels++;
       }
     }
+    console.log(`::notice::${filename} size=${size.width}x${size.height} nonBlackSampled=${nonBlackPixels}`);
     assert.ok(nonBlackPixels > 50, `Expected non-black rendered frame for ${filename}, got ${nonBlackPixels} sampled non-black pixels`);
   }
-  const outPath = path.join(ARTIFACTS_DIR, filename);
-  fs.writeFileSync(outPath, img.toPNG());
-  console.log(`[CI] Saved screenshot: ${outPath}`);
 }
 
 async function runElectronUiTest() {
@@ -540,6 +542,8 @@ app.whenReady().then(async () => {
     app.exit(0);
   } catch (err) {
     clearTimeout(watchdog);
+    const msg = err && err.message ? String(err.message).replace(/\r?\n/g, ' ') : String(err);
+    console.log(`::error::${msg}`);
     console.error('[CI] FAILED:', err && err.stack ? err.stack : err);
     app.exit(1);
   }
