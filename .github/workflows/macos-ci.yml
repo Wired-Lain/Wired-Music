@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   verify-and-build-macos:
-    runs-on: macos-15
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout repository
