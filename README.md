@@ -8,10 +8,10 @@
     <img src="https://img.shields.io/github/actions/workflow/status/Wired-Lain/Wired-Music/release.yml?style=for-the-badge&label=Build&labelColor=0c0d10&color=ff477e" alt="Build Status" />
   </a>
   <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v4.0.0-ff6b6b?style=for-the-badge&labelColor=0c0d10" alt="Latest Release" />
+    <img src="https://img.shields.io/badge/Release-v4.1.0-ff6b6b?style=for-the-badge&labelColor=0c0d10" alt="Latest Release" />
   </a>
   <a href="https://github.com/Wired-Lain/Wired-Music/releases">
-    <img src="https://img.shields.io/github/downloads/Wired-Lain/Wired-Music/total?style=for-the-badge&label=Downloads&labelColor=0c0d10&color=ff9248&cacheSeconds=300&v=v4.0.0" alt="Total Downloads" />
+    <img src="https://img.shields.io/github/downloads/Wired-Lain/Wired-Music/total?style=for-the-badge&label=Downloads&labelColor=0c0d10&color=ff9248&cacheSeconds=300&v=v4.1.0" alt="Total Downloads" />
   </a>
   <img src="https://img.shields.io/badge/Platform-Windows_10_%2F_11-ff477e?style=for-the-badge&logo=windows&logoColor=white&labelColor=0c0d10" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/macOS-Apple_Silicon_%26_Intel-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="macOS Apple Silicon & Intel" />
