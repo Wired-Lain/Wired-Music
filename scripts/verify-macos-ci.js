@@ -5,7 +5,12 @@ const path = require('node:path');
 const { app, BrowserWindow, ipcMain } = require('electron');
 
 const pkg = require('../package.json');
-const { selectReleaseAsset, isValidInstallerFile } = require('../src/updater');
+const {
+  selectReleaseAsset,
+  isReleaseTagForPlatform,
+  selectLatestReleaseForPlatform,
+  isValidInstallerFile,
+} = require('../src/updater');
 const {
   acceleratorDisplayParts,
   acceleratorFromKeyboardEvent,
@@ -52,6 +57,83 @@ function runUnitTests() {
   );
   assert.equal(selectReleaseAsset(sampleAssets, 'win32', 'x64')?.name, 'Wired-Music-Setup.exe');
   assert.equal(selectReleaseAsset([], 'darwin', 'arm64'), null);
+
+  assert.equal(isReleaseTagForPlatform('v4.1.1-mac', 'win32'), false);
+  assert.equal(isReleaseTagForPlatform('v4.1.1-macos', 'win32'), false);
+  assert.equal(isReleaseTagForPlatform('v4.1.1-darwin', 'win32'), false);
+  assert.equal(isReleaseTagForPlatform('v4.1.1-mac', 'darwin'), true);
+  assert.equal(isReleaseTagForPlatform('v4.1.1-win', 'darwin'), false);
+  assert.equal(isReleaseTagForPlatform('v4.1.1-windows', 'darwin'), false);
+  assert.equal(isReleaseTagForPlatform('v4.1.1-win', 'win32'), true);
+  assert.equal(isReleaseTagForPlatform('v4.2.0', 'win32'), true);
+  assert.equal(isReleaseTagForPlatform('v4.2.0', 'darwin'), true);
+
+  const macOnlyReleases = [
+    {
+      tag_name: 'v4.1.1-mac',
+      draft: false,
+      prerelease: false,
+      assets: [
+        { name: 'Wired-Music-mac-arm64.dmg', browser_download_url: 'https://example.com/411-arm64.dmg' },
+        { name: 'Wired-Music-mac-x64.dmg', browser_download_url: 'https://example.com/411-x64.dmg' },
+      ],
+    },
+    {
+      tag_name: 'v4.1.0',
+      draft: false,
+      prerelease: false,
+      assets: [
+        { name: 'Wired-Music-Setup.exe', browser_download_url: 'https://example.com/410.exe' },
+        { name: 'Wired-Music-mac-arm64.dmg', browser_download_url: 'https://example.com/410-arm64.dmg' },
+      ],
+    },
+  ];
+  assert.equal(selectLatestReleaseForPlatform(macOnlyReleases, 'win32', 'x64')?.version, '4.1.0');
+  assert.equal(selectLatestReleaseForPlatform(macOnlyReleases, 'win32', 'x64')?.asset.name, 'Wired-Music-Setup.exe');
+  assert.equal(selectLatestReleaseForPlatform(macOnlyReleases, 'darwin', 'arm64')?.version, '4.1.1-mac');
+  assert.equal(selectLatestReleaseForPlatform(macOnlyReleases, 'darwin', 'x64')?.version, '4.1.1-mac');
+
+  const mixedReleases = [
+    {
+      tag_name: 'v4.1.3-mac',
+      draft: true,
+      prerelease: false,
+      assets: [{ name: 'Wired-Music-mac-arm64.dmg', browser_download_url: 'https://example.com/draft.dmg' }],
+    },
+    {
+      tag_name: 'v4.1.3',
+      draft: false,
+      prerelease: true,
+      assets: [{ name: 'Wired-Music-Setup.exe', browser_download_url: 'https://example.com/pre.exe' }],
+    },
+    {
+      tag_name: 'v4.1.2-win',
+      draft: false,
+      prerelease: false,
+      assets: [{ name: 'Wired-Music-Setup.exe', browser_download_url: 'https://example.com/412.exe' }],
+    },
+    {
+      tag_name: 'v4.1.1-mac',
+      draft: false,
+      prerelease: false,
+      assets: [
+        { name: 'Wired-Music-mac-arm64.dmg', browser_download_url: 'https://example.com/411-arm64.dmg' },
+        // Even if a -mac tag mistakenly includes an .exe, Windows must skip it.
+        { name: 'Wired-Music-Setup.exe', browser_download_url: 'https://example.com/wrong.exe' },
+      ],
+    },
+    ...macOnlyReleases.slice(1),
+  ];
+  assert.equal(selectLatestReleaseForPlatform(mixedReleases, 'win32', 'x64')?.version, '4.1.2-win');
+  assert.equal(selectLatestReleaseForPlatform(mixedReleases, 'darwin', 'arm64')?.version, '4.1.1-mac');
+  assert.equal(
+    selectLatestReleaseForPlatform(
+      [{ tag_name: 'v4.1.1-mac', draft: false, prerelease: false, assets: [{ name: 'Wired-Music-Setup.exe' }] }],
+      'win32',
+      'x64'
+    ),
+    null
+  );
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wm-ci-unit-'));
   try {

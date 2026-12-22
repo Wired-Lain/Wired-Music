@@ -8,6 +8,7 @@ const GITHUB_OWNER = 'Wired-Lain';
 const GITHUB_REPO = 'Wired-Music';
 const GITHUB_REPO_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
 const LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
+const RELEASES_LIST_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases?per_page=15`;
 
 function parseVersionParts(ver) {
   const clean = String(ver || '')
@@ -270,6 +271,36 @@ function selectReleaseAsset(assets, platform = process.platform, arch = process.
   return null;
 }
 
+function isReleaseTagForPlatform(tagName, platform = process.platform) {
+  const tag = String(tagName || '').trim().toLowerCase();
+  if (!tag) return false;
+  if (platform === 'win32' && /-(mac|macos|darwin)$/.test(tag)) return false;
+  if (platform === 'darwin' && /-(win|windows)$/.test(tag)) return false;
+  return true;
+}
+
+function selectLatestReleaseForPlatform(
+  releases,
+  platform = process.platform,
+  arch = process.arch
+) {
+  if (!Array.isArray(releases) || releases.length === 0) return null;
+
+  let best = null;
+  for (const release of releases) {
+    if (!release || release.draft === true || release.prerelease === true) continue;
+    const tag = String(release.tag_name || '').trim();
+    if (!tag || !isReleaseTagForPlatform(tag, platform)) continue;
+    const asset = selectReleaseAsset(release.assets, platform, arch);
+    if (!asset) continue;
+    const version = tag.replace(/^v/i, '').trim();
+    if (!best || compareVersions(version, best.version) > 0) {
+      best = { release, asset, version };
+    }
+  }
+  return best;
+}
+
 /**
  * Checks GitHub Releases for new Wired Music installers and runs in-app updates.
  */
@@ -324,10 +355,10 @@ class AppUpdater {
     this._emit();
 
     try {
-      const result = await httpsGetJson(LATEST_RELEASE_API, this.userAgent);
+      const result = await httpsGetJson(RELEASES_LIST_API, this.userAgent);
       this.state.lastCheckedAt = Date.now();
 
-      if (result.notFound) {
+      if (result.notFound || !Array.isArray(result.data) || result.data.length === 0) {
         this.state.status = 'up-to-date';
         this.state.latestVersion = this.currentVersion;
         this.state.error = '';
@@ -335,10 +366,14 @@ class AppUpdater {
         return this.getStatus();
       }
 
-      const release = result.data || {};
-      const latestVersion = String(release.tag_name || '').replace(/^v/i, '').trim();
-      const assets = Array.isArray(release.assets) ? release.assets : [];
-      const installerAsset = selectReleaseAsset(assets, this.platform, this.arch);
+      const matched = selectLatestReleaseForPlatform(
+        result.data,
+        this.platform,
+        this.arch
+      );
+      const release = matched ? matched.release : null;
+      const installerAsset = matched ? matched.asset : null;
+      const latestVersion = matched ? matched.version : '';
 
       if (latestVersion && compareVersions(latestVersion, this.currentVersion) > 0) {
         this.state.status = 'available';
@@ -497,8 +532,11 @@ module.exports = {
   GITHUB_REPO,
   GITHUB_REPO_URL,
   LATEST_RELEASE_API,
+  RELEASES_LIST_API,
   compareVersions,
   selectReleaseAsset,
+  isReleaseTagForPlatform,
+  selectLatestReleaseForPlatform,
   isValidInstallerFile,
   AppUpdater,
 };
