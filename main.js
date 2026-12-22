@@ -45,8 +45,33 @@ const MINI_PLAYER_SIZES = {
 const IS_MAC = process.platform === 'darwin';
 const APP_ICON_PATH = path.join(__dirname, 'assets', IS_MAC ? 'icon-mac.png' : 'icon.ico');
 
-app.disableHardwareAcceleration();
+if (!IS_MAC) {
+  app.disableHardwareAcceleration();
+} else {
+  // Prevent Electron/Chromium macOS occlusion freezes and black frames when switching windows.
+  app.commandLine.appendSwitch('disable-features', 'MacWebContentsOcclusion');
+}
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+function clearMacGpuCaches(userDataPath) {
+  const dirs = [
+    'GPUCache',
+    'ShaderCache',
+    'GrShaderCache',
+    'DawnGraphiteCache',
+    'DawnWebGPUCache',
+    path.join('Partitions', 'youtube-music', 'GPUCache'),
+    path.join('Partitions', 'youtube-music', 'Code Cache'),
+  ];
+  for (const rel of dirs) {
+    try {
+      const target = path.join(userDataPath, rel);
+      if (fs.existsSync(target)) {
+        fs.rmSync(target, { recursive: true, force: true });
+      }
+    } catch (_e) {}
+  }
+}
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.wiredmusic.app');
 }
@@ -1210,15 +1235,55 @@ async function createWindow() {
   if (IS_MAC) {
     windowOptions.titleBarStyle = 'hiddenInset';
     windowOptions.trafficLightPosition = { x: 12, y: 12 };
+    windowOptions.show = false;
   } else {
     windowOptions.frame = false;
   }
 
   mainWindow = new BrowserWindow(windowOptions);
 
+  if (IS_MAC) {
+    let shown = false;
+    const revealWindow = () => {
+      if (shown || !mainWindow || mainWindow.isDestroyed()) return;
+      shown = true;
+      mainWindow.show();
+    };
+    mainWindow.once('ready-to-show', revealWindow);
+    const showFallbackTimer = setTimeout(revealWindow, 2500);
+    if (typeof showFallbackTimer.unref === 'function') showFallbackTimer.unref();
+  }
+
   if (!IS_MAC) {
     mainWindow.setMenu(null);
   }
+
+  let rendererReloadCount = 0;
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    console.error('[Wired Music] Renderer gone:', details && details.reason);
+    if (!mainWindow || mainWindow.isDestroyed() || isQuitting) return;
+    if (rendererReloadCount >= 2) return;
+    rendererReloadCount += 1;
+    ses.clearCache()
+      .catch(() => {})
+      .finally(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.loadURL('https://music.youtube.com');
+        }
+      });
+  });
+
+  let loadRetryDone = false;
+  mainWindow.webContents.on('did-fail-load', (_event, errorCode, _errorDesc, _url, isMainFrame) => {
+    if (!isMainFrame || errorCode === -3 || loadRetryDone || isQuitting) return;
+    loadRetryDone = true;
+    const retryTimer = setTimeout(() => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.loadURL('https://music.youtube.com');
+      }
+    }, 1500);
+    if (typeof retryTimer.unref === 'function') retryTimer.unref();
+  });
   mainWindow.on('maximize', sendWindowState);
   mainWindow.on('unmaximize', sendWindowState);
   mainWindow.on('enter-full-screen', sendWindowState);
@@ -1323,6 +1388,10 @@ if (!gotTheLock) {
   });
 
   app.whenReady().then(() => {
+    if (IS_MAC) {
+      clearMacGpuCaches(app.getPath('userData'));
+    }
+
     if (process.defaultApp && process.argv.length >= 2) {
       app.setAsDefaultProtocolClient(WIRED_SCHEME, process.execPath, [
         path.resolve(process.argv[1]),
@@ -1399,6 +1468,35 @@ if (!gotTheLock) {
             { role: 'copy' },
             { role: 'paste' },
             { role: 'selectAll' },
+          ],
+        },
+        {
+          label: 'View',
+          submenu: [
+            {
+              label: 'Reload',
+              accelerator: 'CmdOrCtrl+R',
+              click: () => {
+                if (mainWindow && !mainWindow.isDestroyed()) mainWindow.reload();
+              },
+            },
+            {
+              label: 'Force Reload (Reset Cache)',
+              accelerator: 'CmdOrCtrl+Shift+R',
+              click: () => {
+                if (!mainWindow || mainWindow.isDestroyed()) return;
+                const ses = session.fromPartition('persist:youtube-music');
+                ses.clearCache()
+                  .catch(() => {})
+                  .finally(() => {
+                    if (mainWindow && !mainWindow.isDestroyed()) {
+                      mainWindow.loadURL('https://music.youtube.com');
+                    }
+                  });
+              },
+            },
+            { type: 'separator' },
+            { role: 'togglefullscreen' },
           ],
         },
         {

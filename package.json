@@ -1,6 +1,6 @@
 {
   "name": "wired-music",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "Ad-free YouTube Music experience with Discord RPC",
   "main": "main.js",
   "author": "wired-lain",
@@ -34,7 +34,8 @@
       "**/*",
       "!docs/**",
       "!scripts/**",
-      "!ci-artifacts/**"
+      "!ci-artifacts/**",
+      "!android/**"
     ],
     "win": {
       "target": "nsis",
@@ -56,6 +57,8 @@
       "artifactName": "Wired-Music-mac-${arch}.dmg",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
       "identity": null
     },
     "directories": {

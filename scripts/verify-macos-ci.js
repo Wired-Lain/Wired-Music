@@ -62,6 +62,8 @@ function runUnitTests() {
   assert.equal(isReleaseTagForPlatform('v4.1.1-macos', 'win32'), false);
   assert.equal(isReleaseTagForPlatform('v4.1.1-darwin', 'win32'), false);
   assert.equal(isReleaseTagForPlatform('v4.1.1-mac', 'darwin'), true);
+  assert.equal(isReleaseTagForPlatform('v4.1.1-android', 'win32'), false);
+  assert.equal(isReleaseTagForPlatform('v4.1.1-android', 'darwin'), false);
   assert.equal(isReleaseTagForPlatform('v4.1.1-win', 'darwin'), false);
   assert.equal(isReleaseTagForPlatform('v4.1.1-windows', 'darwin'), false);
   assert.equal(isReleaseTagForPlatform('v4.1.1-win', 'win32'), true);
@@ -211,9 +213,19 @@ async function waitForSelector(wc, selector, timeoutMs = 10000) {
   throw new Error(`Timed out waiting for selector: ${selector}`);
 }
 
-async function saveScreenshot(win, filename) {
+async function saveScreenshot(win, filename, { requireNonBlack = false } = {}) {
   fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
   const img = await win.webContents.capturePage();
+  if (requireNonBlack) {
+    const bmp = img.toBitmap();
+    let nonBlackPixels = 0;
+    for (let i = 0; i < bmp.length; i += 64) {
+      if (bmp[i] > 8 || bmp[i + 1] > 8 || bmp[i + 2] > 8) {
+        nonBlackPixels++;
+      }
+    }
+    assert.ok(nonBlackPixels > 50, `Expected non-black rendered frame for ${filename}, got ${nonBlackPixels} sampled non-black pixels`);
+  }
   const outPath = path.join(ARTIFACTS_DIR, filename);
   fs.writeFileSync(outPath, img.toPNG());
   console.log(`[CI] Saved screenshot: ${outPath}`);
@@ -434,7 +446,7 @@ async function runElectronUiTest() {
     assert.notEqual(tbReport.closeDisplay, 'none', 'Expected #wm-tb-close visible on Windows');
   }
 
-  await saveScreenshot(win, 'macos-main.png');
+  await saveScreenshot(win, 'macos-main.png', { requireNonBlack: true });
 
   await win.webContents.executeJavaScript(`document.getElementById('wm-tb-settings').click()`);
   await waitForSelector(win.webContents, '.wm-studio-modal');
@@ -514,7 +526,11 @@ async function runElectronUiTest() {
   console.log(`[CI] All checks passed for ${EFFECTIVE_PLATFORM}!`);
 }
 
-app.disableHardwareAcceleration();
+if (process.platform !== 'darwin') {
+  app.disableHardwareAcceleration();
+} else {
+  app.commandLine.appendSwitch('disable-features', 'MacWebContentsOcclusion');
+}
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   try {
