@@ -16,8 +16,8 @@
   <br />
 
   <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-Setup.exe"><img src="https://img.shields.io/badge/Windows-.exe-ff477e?style=for-the-badge&logo=windows&logoColor=white&labelColor=0c0d10" alt="Download for Windows (.exe)" /></a>
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-arm64.dmg"><img src="https://img.shields.io/badge/macOS-Apple_Silicon-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download for macOS Apple Silicon (.dmg)" /></a>
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download for macOS Intel (.dmg)" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases/download/v4.1.1-mac/Wired-Music-mac-arm64.dmg"><img src="https://img.shields.io/badge/macOS-Apple_Silicon-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download for macOS Apple Silicon (.dmg)" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases/download/v4.1.1-mac/Wired-Music-mac-x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download for macOS Intel (.dmg)" /></a>
   <a href="https://github.com/Wired-Lain/Wired-Music/releases"><img src="https://img.shields.io/badge/Releases-Changelog-ff9248?style=for-the-badge&logo=github&logoColor=white&labelColor=0c0d10" alt="Releases & Changelog" /></a>
 
   <br /><br />
@@ -32,8 +32,8 @@
 | Platform | Architecture | Installer |
 | --- | --- | --- |
 | **Windows 10 / 11** | 64-bit | [**`Wired-Music-Setup.exe`**](https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-Setup.exe) |
-| **macOS** | Apple Silicon (M1–M4) | [**`Wired-Music-mac-arm64.dmg`**](https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-arm64.dmg) |
-| **macOS** | Intel | [**`Wired-Music-mac-x64.dmg`**](https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-x64.dmg) |
+| **macOS** | Apple Silicon (M1–M4) | [**`Wired-Music-mac-arm64.dmg`**](https://github.com/Wired-Lain/Wired-Music/releases/download/v4.1.1-mac/Wired-Music-mac-arm64.dmg) |
+| **macOS** | Intel | [**`Wired-Music-mac-x64.dmg`**](https://github.com/Wired-Lain/Wired-Music/releases/download/v4.1.1-mac/Wired-Music-mac-x64.dmg) |
 
 Run the `.exe` on Windows, or open the `.dmg` and drag **Wired Music** to **Applications** on macOS. Future updates download and install directly inside the app via **Updates**.
 
