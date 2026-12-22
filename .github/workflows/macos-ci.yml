@@ -9,9 +9,13 @@ on:
       - 'docs/**'
   workflow_dispatch:
 
+concurrency:
+  group: macos-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify-and-build-macos:
-    runs-on: macos-latest
+    runs-on: macos-15
 
     steps:
       - name: Checkout repository
