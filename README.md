@@ -4,18 +4,10 @@
 
   <br /><br />
 
-  <a href="https://github.com/Wired-Lain/Wired-Music/actions/workflows/release.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/Wired-Lain/Wired-Music/release.yml?style=for-the-badge&label=Build&labelColor=0c0d10&color=ff477e" alt="Build Status" />
-  </a>
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v4.1.0-ff6b6b?style=for-the-badge&labelColor=0c0d10" alt="Latest Release" />
-  </a>
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases">
-    <img src="https://img.shields.io/github/downloads/Wired-Lain/Wired-Music/total?style=for-the-badge&label=Downloads&labelColor=0c0d10&color=ff9248&cacheSeconds=300&v=v4.1.0" alt="Total Downloads" />
-  </a>
-  <img src="https://img.shields.io/badge/Platform-Windows_10_%2F_11-ff477e?style=for-the-badge&logo=windows&logoColor=white&labelColor=0c0d10" alt="Windows 10 / 11" />
-  <img src="https://img.shields.io/badge/macOS-Apple_Silicon_%26_Intel-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="macOS Apple Silicon & Intel" />
-  <img src="https://img.shields.io/badge/Discord-Rich_Presence-ff9248?style=for-the-badge&logo=discord&logoColor=white&labelColor=0c0d10" alt="Discord Rich Presence" />
+  <a href="https://github.com/Wired-Lain/Wired-Music/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/Wired-Lain/Wired-Music/release.yml?style=for-the-badge&label=Build&labelColor=0c0d10&color=ff477e" alt="Build Status" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest"><img src="https://img.shields.io/badge/Release-v4.1.0-ff6b6b?style=for-the-badge&labelColor=0c0d10" alt="Latest Release" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases"><img src="https://img.shields.io/github/downloads/Wired-Lain/Wired-Music/total?style=for-the-badge&label=Downloads&labelColor=0c0d10&color=ff9248&cacheSeconds=300&v=v4.1.0" alt="Total Downloads" /></a>
+  <img src="https://img.shields.io/badge/Platform-Windows_%26_macOS-ff477e?style=for-the-badge&labelColor=0c0d10" alt="Windows & macOS" />
 
   <br /><br />
 
@@ -23,21 +15,10 @@
 
   <br />
 
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-Setup.exe">
-    <img src="https://img.shields.io/badge/Download_Windows-.exe_Installer-ff477e?style=for-the-badge&logo=windows&logoColor=white&labelColor=0c0d10" alt="Download Wired Music Installer (.exe)" />
-  </a>
-  &nbsp;
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-arm64.dmg">
-    <img src="https://img.shields.io/badge/Download_macOS-Apple_Silicon_.dmg-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download Wired Music for macOS Apple Silicon (.dmg)" />
-  </a>
-  &nbsp;
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-x64.dmg">
-    <img src="https://img.shields.io/badge/Download_macOS-Intel_.dmg-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download Wired Music for macOS Intel (.dmg)" />
-  </a>
-  &nbsp;
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases">
-    <img src="https://img.shields.io/badge/All_Releases-Changelog-ff9248?style=for-the-badge&logo=github&logoColor=white&labelColor=0c0d10" alt="All Releases" />
-  </a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-Setup.exe"><img src="https://img.shields.io/badge/Windows-.exe-ff477e?style=for-the-badge&logo=windows&logoColor=white&labelColor=0c0d10" alt="Download for Windows (.exe)" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-arm64.dmg"><img src="https://img.shields.io/badge/macOS-Apple_Silicon-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download for macOS Apple Silicon (.dmg)" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download for macOS Intel (.dmg)" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases"><img src="https://img.shields.io/badge/Releases-Changelog-ff9248?style=for-the-badge&logo=github&logoColor=white&labelColor=0c0d10" alt="Releases & Changelog" /></a>
 
   <br /><br />
 
@@ -48,33 +29,16 @@
 
 # Download
 
-<a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-Setup.exe">
-  <img src="https://img.shields.io/badge/Windows_10_%2F_11-Wired--Music--Setup.exe-ff477e?style=for-the-badge&logo=windows&logoColor=white&labelColor=0c0d10" alt="Download Wired-Music-Setup.exe" />
-</a>
-&nbsp;
-<a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-arm64.dmg">
-  <img src="https://img.shields.io/badge/macOS_Apple_Silicon-Wired--Music--mac--arm64.dmg-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download Wired-Music-mac-arm64.dmg" />
-</a>
-&nbsp;
-<a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-x64.dmg">
-  <img src="https://img.shields.io/badge/macOS_Intel-Wired--Music--mac--x64.dmg-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download Wired-Music-mac-x64.dmg" />
-</a>
+| Platform | Architecture | Installer |
+| --- | --- | --- |
+| **Windows 10 / 11** | 64-bit | [**`Wired-Music-Setup.exe`**](https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-Setup.exe) |
+| **macOS** | Apple Silicon (M1–M4) | [**`Wired-Music-mac-arm64.dmg`**](https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-arm64.dmg) |
+| **macOS** | Intel | [**`Wired-Music-mac-x64.dmg`**](https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-x64.dmg) |
 
-- **Windows 10 / 11 (64-bit)**: [**`Wired-Music-Setup.exe`**](https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-Setup.exe)
-- **macOS (Apple Silicon — M1 / M2 / M3 / M4)**: [**`Wired-Music-mac-arm64.dmg`**](https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-arm64.dmg)
-- **macOS (Intel)**: [**`Wired-Music-mac-x64.dmg`**](https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-mac-x64.dmg)
+Run the `.exe` on Windows, or open the `.dmg` and drag **Wired Music** to **Applications** on macOS. Future updates download and install directly inside the app via **Updates**.
 
-### Windows
-1. Click **Windows 10 / 11** above to download `Wired-Music-Setup.exe`.
-2. Run the `.exe` installer and launch **Wired Music**.
-3. Future updates can be checked, downloaded, and installed directly inside the app via **Updates**.
-
-### macOS
-1. Download the `.dmg` matching your Mac (`arm64` for M1–M4 Apple Silicon, `x64` for Intel).
-2. Open the `.dmg` and drag **Wired Music** into your **Applications** folder.
-3. Future updates automatically pick the matching `.dmg` for your Mac inside **Updates**.
-
-> **First-launch note (unsigned macOS app):** Because Wired Music is an open-source app without a paid Apple Developer signature, macOS Gatekeeper may show an *"unidentified developer"* or *"is damaged"* message on first open. Go to **System Settings → Privacy & Security → Open Anyway**, or run this once in Terminal after dragging the app into **Applications**:
+> [!NOTE]
+> **macOS first launch:** Because Wired Music is an unsigned open-source app, macOS Gatekeeper may block the first open. Go to **System Settings → Privacy & Security → Open Anyway**, or run once in Terminal:
 > ```bash
 > xattr -cr "/Applications/Wired Music.app"
 > ```
@@ -147,16 +111,8 @@ Broadcast **Listening to Wired Music** to your Discord profile with live track m
 
 <br />
 
-# Platform Support
-
-- [x] **Windows 10 / 11** (`Wired-Music-Setup.exe` 64-bit installer)
-- [x] **macOS (Apple Silicon M1–M4)** (`Wired-Music-mac-arm64.dmg`)
-- [x] **macOS (Intel)** (`Wired-Music-mac-x64.dmg`)
-
-<br />
-
 <div align="center">
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-Setup.exe">Download Latest Installer</a>
+  <a href="#download">Download</a>
   &nbsp;•&nbsp;
   <a href="https://github.com/Wired-Lain/Wired-Music/releases">Release Notes</a>
   &nbsp;•&nbsp;
