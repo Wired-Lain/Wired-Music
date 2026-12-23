@@ -52,6 +52,9 @@ jobs:
           ls -lh dist/*.dmg
           test -s dist/Wired-Music-mac-arm64.dmg
           test -s dist/Wired-Music-mac-x64.dmg
+          codesign --verify --deep --strict --verbose=2 "dist/mac-arm64/Wired Music.app"
+          codesign --verify --deep --strict --verbose=2 "dist/mac/Wired Music.app"
+          echo "::notice::macOS ad-hoc codesign verified for arm64 and x64"
 
       - name: Upload macOS DMG installers
         uses: actions/upload-artifact@v4

@@ -38,7 +38,7 @@
 Run the `.exe` on Windows, or open the `.dmg` and drag **Wired Music** to **Applications** on macOS. Future updates download and install directly inside the app via **Updates**.
 
 > [!NOTE]
-> **macOS first launch:** Because Wired Music is an unsigned open-source app, macOS Gatekeeper may block the first open. Go to **System Settings → Privacy & Security → Open Anyway**, or run once in Terminal:
+> **macOS first launch:** Because Wired Music is an open-source app (ad-hoc signed, not Apple-notarized), macOS Gatekeeper may show **"Wired Music is damaged and can't be opened"** after downloading from Chrome or Safari. Drag it to **Applications**, then run once in Terminal:
 > ```bash
 > xattr -cr "/Applications/Wired Music.app"
 > ```
