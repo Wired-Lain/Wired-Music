@@ -4,10 +4,10 @@
 
   <br /><br />
 
-  <a href="https://github.com/Wired-Lain/Wired-Music/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/Wired-Lain/Wired-Music/release.yml?style=for-the-badge&label=Build&labelColor=0c0d10&color=ff477e" alt="Build Status" /></a>
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest"><img src="https://img.shields.io/badge/Release-v4.1.0-ff6b6b?style=for-the-badge&labelColor=0c0d10" alt="Latest Release" /></a>
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases"><img src="https://img.shields.io/github/downloads/Wired-Lain/Wired-Music/total?style=for-the-badge&label=Downloads&labelColor=0c0d10&color=ff9248&cacheSeconds=300&v=v4.1.0" alt="Total Downloads" /></a>
-  <img src="https://img.shields.io/badge/Platform-Windows_%26_macOS-ff477e?style=for-the-badge&labelColor=0c0d10" alt="Windows & macOS" />
+  <a href="https://github.com/Wired-Lain/Wired-Music/actions/workflows/release.yml"><img src="https://flat.badgen.net/github/checks/Wired-Lain/Wired-Music/main?label=BUILD&color=ff477e&labelColor=0c0d10" height="26" alt="Build Status" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest"><img src="https://flat.badgen.net/badge/RELEASE/v4.1.0/ff6b6b?labelColor=0c0d10" height="26" alt="Latest Release" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases"><img src="https://flat.badgen.net/github/assets-dl/Wired-Lain/Wired-Music?label=DOWNLOADS&color=ff9248&labelColor=0c0d10&v=v4.1.0" height="26" alt="Total Downloads" /></a>
+  <img src="https://flat.badgen.net/badge/PLATFORM/Windows%20%26%20macOS/ff477e?labelColor=0c0d10" height="26" alt="Windows & macOS" />
 
   <br /><br />
 
@@ -15,10 +15,10 @@
 
   <br />
 
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-Setup.exe"><img src="https://img.shields.io/badge/Windows-.exe-ff477e?style=for-the-badge&logo=windows&logoColor=white&labelColor=0c0d10" alt="Download for Windows (.exe)" /></a>
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/download/v4.1.2-mac/Wired-Music-mac-arm64.dmg"><img src="https://img.shields.io/badge/macOS-Apple_Silicon-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download for macOS Apple Silicon (.dmg)" /></a>
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/download/v4.1.2-mac/Wired-Music-mac-x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-ff6b6b?style=for-the-badge&logo=apple&logoColor=white&labelColor=0c0d10" alt="Download for macOS Intel (.dmg)" /></a>
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases"><img src="https://img.shields.io/badge/Releases-Changelog-ff9248?style=for-the-badge&logo=github&logoColor=white&labelColor=0c0d10" alt="Releases & Changelog" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest/download/Wired-Music-Setup.exe"><img src="docs/badges/download-windows.svg" height="30" alt="Download for Windows (.exe)" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases/download/v4.1.2-mac/Wired-Music-mac-arm64.dmg"><img src="docs/badges/download-macos-arm64.svg" height="30" alt="Download for macOS Apple Silicon (.dmg)" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases/download/v4.1.2-mac/Wired-Music-mac-x64.dmg"><img src="docs/badges/download-macos-x64.svg" height="30" alt="Download for macOS Intel (.dmg)" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases"><img src="docs/badges/releases-changelog.svg" height="30" alt="Releases & Changelog" /></a>
 
   <br /><br />
 
