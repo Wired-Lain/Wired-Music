@@ -4,10 +4,10 @@
 
   <br /><br />
 
-  <a href="https://github.com/Wired-Lain/Wired-Music/actions/workflows/release.yml"><img src="https://flat.badgen.net/github/checks/Wired-Lain/Wired-Music/main?label=BUILD&color=ff477e&labelColor=0c0d10" height="26" alt="Build Status" /></a>
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest"><img src="https://flat.badgen.net/badge/RELEASE/v4.1.0/ff6b6b?labelColor=0c0d10" height="26" alt="Latest Release" /></a>
-  <a href="https://github.com/Wired-Lain/Wired-Music/releases"><img src="https://flat.badgen.net/github/assets-dl/Wired-Lain/Wired-Music?label=DOWNLOADS&color=ff9248&labelColor=0c0d10&v=v4.1.0" height="26" alt="Total Downloads" /></a>
-  <img src="https://flat.badgen.net/badge/PLATFORM/Windows%20%26%20macOS/ff477e?labelColor=0c0d10" height="26" alt="Windows & macOS" />
+  <a href="https://github.com/Wired-Lain/Wired-Music/actions/workflows/release.yml"><img src="https://badgen.net/github/checks/Wired-Lain/Wired-Music/main?label=BUILD&color=ff477e&labelColor=0c0d10" height="30" alt="Build Status" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases/latest"><img src="https://badgen.net/badge/RELEASE/v4.1.3/ff6b6b?labelColor=0c0d10" height="30" alt="Latest Release" /></a>
+  <a href="https://github.com/Wired-Lain/Wired-Music/releases"><img src="https://badgen.net/github/assets-dl/Wired-Lain/Wired-Music?label=DOWNLOADS&color=ff9248&labelColor=0c0d10&v=v4.1.3" height="30" alt="Total Downloads" /></a>
+  <img src="https://badgen.net/badge/PLATFORM/WINDOWS%20%26%20MACOS/ff477e?labelColor=0c0d10" height="30" alt="Windows & macOS" />
 
   <br /><br />
 

@@ -40,7 +40,7 @@
     .shell {
       width: 100%;
       height: 100%;
-      padding: 8px;
+      padding: 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -59,9 +59,7 @@
         var(--mp-player-bar) 100%
       );
       border: 1px solid var(--mp-border);
-      box-shadow:
-        0 10px 26px rgba(0, 0, 0, 0.52),
-        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
       -webkit-app-region: drag;
     }
 
@@ -969,9 +967,7 @@
 
     /* === Light Mode Theme Tone Overrides === */
     body[data-theme-tone="light"] .card {
-      box-shadow:
-        0 10px 28px rgba(15, 23, 42, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
     }
 
     body[data-theme-tone="light"] .art-backdrop {

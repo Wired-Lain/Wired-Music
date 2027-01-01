@@ -38,8 +38,8 @@ const {
 const { WiredShortcutManager } = require('./src/shortcuts');
 
 const MINI_PLAYER_SIZES = {
-  compact: { width: 448, height: 168 },
-  artwork: { width: 374, height: 456 },
+  compact: { width: 432, height: 152 },
+  artwork: { width: 358, height: 440 },
 };
 
 const IS_MAC = process.platform === 'darwin';

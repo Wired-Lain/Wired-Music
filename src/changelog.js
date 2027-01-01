@@ -1,3 +1,30 @@
+const ENTRY_4_1_3 = {
+  version: '4.1.3',
+  date: 'Dec 31, 2026',
+  sections: [
+    {
+      title: 'MINI PLAYER POLISH',
+      tone: 'green',
+      items: [
+        {
+          lead: 'Clean rounded edges:',
+          text: 'Removed the faint gray shadow border that used to stick out around the Mini Player on light backgrounds in both Compact and Artwork modes, across Dark and Light themes.',
+        },
+      ],
+    },
+    {
+      title: 'MACOS STABILITY',
+      tone: 'amber',
+      items: [
+        {
+          lead: 'Smoother macOS startup:',
+          text: 'Improved launch reliability with ad-hoc signed installers and automatic cache recovery.',
+        },
+      ],
+    },
+  ],
+};
+
 const ENTRY_4_1_0 = {
   version: '4.1.0',
   date: 'Dec 22, 2026',
@@ -102,9 +129,10 @@ const ENTRY_4_0_0 = {
   ],
 };
 
-const LATEST_ENTRY = ENTRY_4_1_0;
+const LATEST_ENTRY = ENTRY_4_1_3;
 
 const CHANGELOG_ENTRIES = {
+  '4.1.3': ENTRY_4_1_3,
   '4.1.0': ENTRY_4_1_0,
   '4.0.0': ENTRY_4_0_0,
 };

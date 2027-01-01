@@ -495,8 +495,8 @@ async function runElectronUiTest() {
   await saveScreenshot(win, 'macos-settings.png');
 
   const miniWin = new BrowserWindow({
-    width: 448,
-    height: 168,
+    width: 432,
+    height: 152,
     frame: false,
     transparent: true,
     show: true,

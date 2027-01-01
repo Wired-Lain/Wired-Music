@@ -155,7 +155,7 @@ jobs:
             content = replaceAssetUrl(content, 'Wired-Music-Setup.exe', `${repoBase}/download/${tag}/Wired-Music-Setup.exe`);
           } else {
             const badgeTag = tag.replace(/-/g, '--');
-            content = content.replace(/https:\/\/flat\.badgen\.net\/badge\/RELEASE\/[^/?]+\/ff6b6b/, `https://flat.badgen.net/badge/RELEASE/${encodeURIComponent(tag)}/ff6b6b`);
+            content = content.replace(/https:\/\/(?:flat\.)?badgen\.net\/badge\/RELEASE\/[^/?]+\/ff6b6b/, `https://badgen.net/badge/RELEASE/${encodeURIComponent(tag)}/ff6b6b`);
             content = content.replace(/&v=v[^"&]+/g, `&v=${tag}`);
             content = replaceAssetUrl(content, 'Wired-Music-Setup.exe', `${repoBase}/latest/download/Wired-Music-Setup.exe`);
             content = replaceAssetUrl(content, 'Wired-Music-mac-arm64.dmg', `${repoBase}/latest/download/Wired-Music-mac-arm64.dmg`);
